@@ -53,6 +53,12 @@
         "projectId": "4f3e6f96-eaad-47a2-9f2f-bb36cf92aacd"
       }
     },
-    "owner": "ustadpk"
+    "owner": "ustadpk",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4f3e6f96-eaad-47a2-9f2f-bb36cf92aacd"
+    }
   }
 }
