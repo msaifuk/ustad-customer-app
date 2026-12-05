@@ -4,6 +4,7 @@ import {
   StyleSheet, Alert, ActivityIndicator,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
+import * as Location from 'expo-location';
 import api from '../utils/api';
 
 export default function BookServiceScreen({ navigation, route }) {
@@ -11,6 +12,36 @@ export default function BookServiceScreen({ navigation, route }) {
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
+  const [coords, setCoords] = useState(null); // { latitude, longitude } from GPS, or null
+  const [locating, setLocating] = useState(false);
+
+  // Optional: share the exact location so the worker can navigate straight to it.
+  const useMyLocation = async () => {
+    setLocating(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Location off', 'Location ki ijazat nahi mili. Aap address likh kar bhi booking kar sakte hain.');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const c = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      setCoords(c);
+      // Fill the address box only if it is still empty; the customer can edit it.
+      try {
+        const [place] = await Location.reverseGeocodeAsync(c);
+        const guess = place
+          ? [place.name, place.street, place.district, place.city].filter(Boolean)
+              .filter((v, i, a) => a.indexOf(v) === i).join(', ')
+          : '';
+        if (guess) setAddress((current) => (current.trim() ? current : guess));
+      } catch (_) { /* address lookup is optional */ }
+    } catch (error) {
+      Alert.alert('Error', 'Location nahi mil saki. GPS on karein ya address likh dein.');
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const handleBooking = async () => {
     if (address.trim().length < 5) {
@@ -23,8 +54,8 @@ export default function BookServiceScreen({ navigation, route }) {
       const response = await api.post('/bookings', {
         service_id: service.id,
         address: address.trim(),
-        latitude: 33.5651,
-        longitude: 73.0169,
+        latitude: coords ? coords.latitude : null,
+        longitude: coords ? coords.longitude : null,
         notes,
       });
 
@@ -102,6 +133,20 @@ export default function BookServiceScreen({ navigation, route }) {
             placeholderTextColor="#999"
           />
 
+          <TouchableOpacity
+            style={[styles.locationBtn, coords && styles.locationBtnDone]}
+            onPress={useMyLocation}
+            disabled={locating}
+          >
+            {locating ? (
+              <ActivityIndicator color="#6353f7" />
+            ) : (
+              <Text style={[styles.locationBtnText, coords && styles.locationBtnTextDone]}>
+                {coords ? '✅ Location shared — worker ko seedha rasta milega' : '📍 Meri current location use karein'}
+              </Text>
+            )}
+          </TouchableOpacity>
+
           <Text style={styles.label}>Additional Notes (Optional)</Text>
           <TextInput
             style={styles.input}
@@ -161,6 +206,29 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     marginBottom: 16,
+  },
+  locationBtn: {
+    borderWidth: 1,
+    borderColor: '#6353f7',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: -4,
+    marginBottom: 16,
+  },
+  locationBtnDone: {
+    borderColor: '#10b981',
+    backgroundColor: '#10b98110',
+  },
+  locationBtnText: {
+    textAlign: 'center',
+    paddingHorizontal: 12,
+    color: '#6353f7',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  locationBtnTextDone: {
+    color: '#10b981',
   },
   backText: {
     color: '#6353f7',

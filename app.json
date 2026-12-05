@@ -41,7 +41,13 @@
           }
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Ustad uses your location so the worker can find your home."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

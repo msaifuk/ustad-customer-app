@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
-  ActivityIndicator, RefreshControl, TouchableOpacity, Alert
+  ActivityIndicator, RefreshControl, TouchableOpacity, Alert, Linking
 } from 'react-native';
 import api from '../utils/api';
 
@@ -30,9 +30,11 @@ export default function MyBookingsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Reload every time the screen is shown, e.g. after rating a worker.
   useEffect(() => {
-    fetchBookings();
-  }, []);
+    const unsubscribe = navigation.addListener('focus', fetchBookings);
+    return unsubscribe;
+  }, [navigation]);
 
   const fetchBookings = async () => {
     try {
@@ -138,6 +140,8 @@ export default function MyBookingsScreen({ navigation }) {
                 {booking.worker_name && (
                   <Text style={styles.detailText}>
                     👷 {booking.worker_name} — {booking.worker_level}
+                    {'  '}⭐ {Number(booking.worker_rating) > 0 ? Number(booking.worker_rating).toFixed(1) : 'New'}
+                    {booking.worker_jobs != null ? `  ·  ${booking.worker_jobs} jobs` : ''}
                   </Text>
                 )}
                 <Text style={styles.detailText}>
@@ -147,6 +151,17 @@ export default function MyBookingsScreen({ navigation }) {
                   🕐 {new Date(booking.created_at).toLocaleDateString('en-PK')}
                 </Text>
               </View>
+
+              {/* The server shares the worker's number only while the job is active */}
+              {booking.worker_phone ? (
+                <TouchableOpacity
+                  style={styles.callBtn}
+                  onPress={() => Linking.openURL(`tel:${booking.worker_phone}`)
+                    .catch(() => Alert.alert('Error', 'Could not open the phone dialer'))}
+                >
+                  <Text style={styles.callBtnText}>📞 Call {booking.worker_name}</Text>
+                </TouchableOpacity>
+              ) : null}
 
               {booking.status === 'cancelled' && booking.cancel_reason ? (
                 <Text style={styles.cancelReason}>{booking.cancel_reason}</Text>
@@ -161,7 +176,11 @@ export default function MyBookingsScreen({ navigation }) {
                 </TouchableOpacity>
               )}
 
-              {booking.status === 'completed' && (
+              {booking.status === 'completed' && booking.rated && (
+                <Text style={styles.ratedText}>⭐ Aap rating de chuke hain. Shukriya!</Text>
+              )}
+
+              {booking.status === 'completed' && !booking.rated && (
                 <TouchableOpacity
                   style={styles.rateBtn}
                   onPress={() => navigation.navigate('RateWorker', { booking })}
@@ -293,6 +312,24 @@ const styles = StyleSheet.create({
     color: '#f59e0b',
     fontWeight: '600',
     fontSize: 14,
+  },
+  callBtn: {
+    backgroundColor: '#6353f7',
+    borderRadius: 8,
+    padding: 10,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  callBtnText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  ratedText: {
+    color: '#10b981',
+    fontSize: 13,
+    marginTop: 12,
+    textAlign: 'center',
   },
   cancelBtn: {
     backgroundColor: '#fff',
