@@ -22,6 +22,7 @@ export default function HomeScreen({ navigation }) {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     fetchServices();
@@ -30,9 +31,11 @@ export default function HomeScreen({ navigation }) {
   const fetchServices = async () => {
     try {
       const response = await api.get('/workers/services');
-      setServices(response.data.services);
+      setServices(response.data.services || []);
+      setLoadError(false);
     } catch (error) {
       console.log('Error fetching services:', error);
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -94,6 +97,23 @@ export default function HomeScreen({ navigation }) {
       {/* Categories */}
       <Text style={styles.sectionTitle}>Services</Text>
 
+      {/* Shown instead of an empty list when the services could not load */}
+      {(loadError || services.length === 0) && (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>
+            {loadError
+              ? 'Services load nahi ho sakin. Internet check karein.'
+              : 'Abhi koi service available nahi.'}
+          </Text>
+          <TouchableOpacity
+            style={styles.retryBtn}
+            onPress={() => { setLoading(true); fetchServices(); }}
+          >
+            <Text style={styles.retryText}>Dobara koshish karein</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {categories.map((category) => (
         <View key={category} style={styles.categorySection}>
           <View style={styles.categoryHeader}>
@@ -137,6 +157,29 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  errorBox: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    borderRadius: 12,
+    padding: 20,
+    alignItems: 'center',
+  },
+  errorText: {
+    color: '#666',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  retryBtn: {
+    backgroundColor: '#6353f7',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+  },
+  retryText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
