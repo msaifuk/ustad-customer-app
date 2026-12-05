@@ -9,6 +9,7 @@ import HomeScreen from './screens/HomeScreen';
 import BookServiceScreen from './screens/BookServiceScreen';
 import MyBookingsScreen from './screens/MyBookingsScreen';
 import RateWorkerScreen from './screens/RateWorkerScreen';
+import ForgotPasswordScreen from './screens/ForgotPasswordScreen';
 
 const Stack = createStackNavigator();
 
@@ -36,6 +37,7 @@ function AppNavigator() {
         <>
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="Register" component={RegisterScreen} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         </>
       )}
     </Stack.Navigator>

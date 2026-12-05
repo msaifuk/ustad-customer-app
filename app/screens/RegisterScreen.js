@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
+  View, Text, TextInput, TouchableOpacity, Linking,
   StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+
+const SITE = 'https://ustad-backend-production-eba9.up.railway.app';
 
 export default function RegisterScreen({ navigation }) {
   const [name, setName] = useState('');
@@ -96,6 +98,15 @@ export default function RegisterScreen({ navigation }) {
             )}
           </TouchableOpacity>
 
+          {/* Required for the app stores: link to the public policy pages */}
+          <Text style={styles.legalText}>
+            Register kar ke aap Ustad ki{' '}
+            <Text style={styles.legalLink} onPress={() => Linking.openURL(`${SITE}/terms`)}>Terms</Text>
+            {' '}aur{' '}
+            <Text style={styles.legalLink} onPress={() => Linking.openURL(`${SITE}/privacy`)}>Privacy Policy</Text>
+            {' '}se ittefaq karte hain.
+          </Text>
+
           <TouchableOpacity
             style={styles.linkButton}
             onPress={() => navigation.navigate('Login')}
@@ -111,6 +122,17 @@ export default function RegisterScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  legalText: {
+    fontSize: 12,
+    color: '#888',
+    textAlign: 'center',
+    marginTop: 12,
+    lineHeight: 18,
+  },
+  legalLink: {
+    color: '#6353f7',
+    textDecorationLine: 'underline',
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',

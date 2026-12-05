@@ -70,6 +70,13 @@ export default function LoginScreen({ navigation }) {
           </TouchableOpacity>
 
           <TouchableOpacity
+            style={styles.forgotButton}
+            onPress={() => navigation.navigate('ForgotPassword')}
+          >
+            <Text style={styles.forgotText}>Password bhool gaye?</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={styles.linkButton}
             onPress={() => navigation.navigate('Register')}
           >
@@ -84,6 +91,14 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  forgotButton: {
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  forgotText: {
+    color: '#6353f7',
+    fontSize: 14,
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',

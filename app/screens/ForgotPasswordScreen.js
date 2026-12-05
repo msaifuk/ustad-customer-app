@@ -1,0 +1,97 @@
+import React, { useState } from 'react';
+import {
+  View, Text, TextInput, TouchableOpacity, StyleSheet, Alert,
+  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+} from 'react-native';
+import api from '../utils/api';
+
+// Password reset with a 6-digit code that Ustad support gives the user
+// after checking who they are (there is no SMS service yet).
+const ROLE = 'customer';
+
+export default function ForgotPasswordScreen({ navigation }) {
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleReset = async () => {
+    if (!phone.trim() || !code.trim() || !password) {
+      Alert.alert('Error', 'Please fill all fields');
+      return;
+    }
+    if (!/^\d{6}$/.test(code.trim())) {
+      Alert.alert('Error', 'Code 6 numbers ka hota hai');
+      return;
+    }
+    if (password.length < 6) {
+      Alert.alert('Error', 'Password kam az kam 6 characters ka ho');
+      return;
+    }
+    if (password !== confirm) {
+      Alert.alert('Error', 'Dono passwords ek jaise nahi hain');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.post('/auth/reset-password', {
+        role: ROLE, phone: phone.trim(), code: code.trim(), new_password: password,
+      });
+      Alert.alert('✅ Password badal gaya', 'Ab naye password se login karein.', [
+        { text: 'OK', onPress: () => navigation.navigate('Login') },
+      ]);
+    } catch (error) {
+      Alert.alert('Error', error.response?.data?.message || 'Could not reset password. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
+          <Text style={styles.backText}>‹ Back</Text>
+        </TouchableOpacity>
+
+        <View style={styles.form}>
+          <Text style={styles.title}>Password bhool gaye?</Text>
+          <View style={styles.steps}>
+            <Text style={styles.stepText}>1. Ustad support ko call karein.</Text>
+            <Text style={styles.stepText}>2. Woh aapki pehchan check kar ke 6 numbers ka code denge.</Text>
+            <Text style={styles.stepText}>3. Code aur naya password neeche likhein. Code 30 minute chalta hai.</Text>
+          </View>
+
+          <TextInput style={styles.input} placeholder="Phone Number (03XXXXXXXXX)" value={phone}
+            onChangeText={setPhone} keyboardType="phone-pad" placeholderTextColor="#999" />
+          <TextInput style={styles.input} placeholder="6-digit code" value={code}
+            onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+            keyboardType="number-pad" placeholderTextColor="#999" />
+          <TextInput style={styles.input} placeholder="Naya password" value={password}
+            onChangeText={setPassword} secureTextEntry placeholderTextColor="#999" />
+          <TextInput style={styles.input} placeholder="Naya password dobara" value={confirm}
+            onChangeText={setConfirm} secureTextEntry placeholderTextColor="#999" />
+
+          <TouchableOpacity style={styles.button} onPress={handleReset} disabled={loading}>
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Password badlein</Text>}
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#1a1a2e' },
+  inner: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  back: { position: 'absolute', top: 50, left: 24 },
+  backText: { color: '#9b93ff', fontSize: 16 },
+  form: { backgroundColor: '#fff', borderRadius: 20, padding: 24, marginTop: 40 },
+  title: { fontSize: 22, fontWeight: 'bold', color: '#1a1a2e', marginBottom: 12, textAlign: 'center' },
+  steps: { backgroundColor: '#f0eeff', borderRadius: 10, padding: 12, marginBottom: 16 },
+  stepText: { color: '#3b3480', fontSize: 13, lineHeight: 20 },
+  input: { borderWidth: 1, borderColor: '#e0e0e0', borderRadius: 10, padding: 14, fontSize: 16, marginBottom: 14, color: '#1a1a2e' },
+  button: { backgroundColor: '#6353f7', borderRadius: 10, padding: 16, alignItems: 'center', marginTop: 4 },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+});
