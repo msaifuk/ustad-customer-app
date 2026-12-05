@@ -5,7 +5,8 @@ const BASE_URL = 'https://ustad-backend-production-eba9.up.railway.app/api';
 
 const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 10000,
+  // Generous wait: many users are on slow mobile data.
+  timeout: 25000,
 });
 
 api.interceptors.request.use(async (config) => {
@@ -27,7 +28,15 @@ export const setUnauthorizedHandler = (fn) => {
 // Login/register calls are ignored: a wrong password is not an expired session.
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error.config;
+    // No answer at all (slow or dropped connection): retry a read once.
+    // Only GET is retried, so a booking or payment is never sent twice.
+    if (!error.response && config && (config.method || 'get').toLowerCase() === 'get' && !config._retried) {
+      config._retried = true;
+      await new Promise((r) => setTimeout(r, 1500));
+      return api(config);
+    }
     const url = error.config?.url || '';
     const isAuthCall = url.includes('/auth/');
     if (error.response?.status === 401 && !isAuthCall && onUnauthorized) {
