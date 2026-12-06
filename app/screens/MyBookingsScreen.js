@@ -4,8 +4,10 @@ import {
   ActivityIndicator, RefreshControl, TouchableOpacity, Alert, Linking
 } from 'react-native';
 import api from '../utils/api';
+import { slotLabel } from '../utils/slots';
 
 const STATUS_COLORS = {
+  scheduled: '#6353f7',
   pending: '#f59e0b',
   accepted: '#3b82f6',
   on_the_way: '#8b5cf6',
@@ -16,6 +18,7 @@ const STATUS_COLORS = {
 };
 
 const STATUS_LABELS = {
+  scheduled: '📅 Scheduled',
   pending: '⏳ Pending',
   accepted: '✅ Accepted',
   on_the_way: '🚗 On the way',
@@ -147,9 +150,16 @@ export default function MyBookingsScreen({ navigation }) {
                 <Text style={styles.detailText}>
                   💰 PKR {booking.amount}
                 </Text>
-                <Text style={styles.detailText}>
-                  🕐 {new Date(booking.created_at).toLocaleDateString('en-PK')}
-                </Text>
+                {booking.scheduled_for ? (
+                  <Text style={styles.scheduledText}>📅 {slotLabel(booking.scheduled_for)}</Text>
+                ) : (
+                  <Text style={styles.detailText}>
+                    🕐 {new Date(booking.created_at).toLocaleDateString('en-PK')}
+                  </Text>
+                )}
+                {booking.status === 'scheduled' && (
+                  <Text style={styles.detailText}>Worker taqreeban 1 ghanta pehle assign hoga.</Text>
+                )}
               </View>
 
               {/* The server shares the worker's number only while the job is active */}
@@ -167,7 +177,7 @@ export default function MyBookingsScreen({ navigation }) {
                 <Text style={styles.cancelReason}>{booking.cancel_reason}</Text>
               ) : null}
 
-              {(booking.status === 'pending' || booking.status === 'accepted') && (
+              {['scheduled', 'pending', 'accepted'].includes(booking.status) && (
                 <TouchableOpacity
                   style={styles.cancelBtn}
                   onPress={() => cancelBooking(booking)}
@@ -200,6 +210,12 @@ export default function MyBookingsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  scheduledText: {
+    fontSize: 14,
+    color: '#6353f7',
+    fontWeight: '600',
+    marginBottom: 4,
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',

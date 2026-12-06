@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 import api from '../utils/api';
+import { availableDays, slotLabel, timeLabel } from '../utils/slots';
 
 export default function BookServiceScreen({ navigation, route }) {
   const { service } = route.params;
@@ -14,6 +15,19 @@ export default function BookServiceScreen({ navigation, route }) {
   const [loading, setLoading] = useState(false);
   const [coords, setCoords] = useState(null); // { latitude, longitude } from GPS, or null
   const [locating, setLocating] = useState(false);
+  // When: null = as soon as possible, otherwise a Date picked from the slots below.
+  const [later, setLater] = useState(false);
+  const [days, setDays] = useState(() => availableDays());
+  const [dayKey, setDayKey] = useState(null);
+  const [slot, setSlot] = useState(null);
+
+  const chooseLater = () => {
+    const fresh = availableDays(); // recompute so old slots disappear
+    setDays(fresh);
+    setLater(true);
+    if (!dayKey && fresh.length) setDayKey(fresh[0].key);
+  };
+  const currentDay = days.find((d) => d.key === dayKey) || days[0];
 
   // Optional: share the exact location so the worker can navigate straight to it.
   const useMyLocation = async () => {
@@ -49,9 +63,15 @@ export default function BookServiceScreen({ navigation, route }) {
       return;
     }
 
+    if (later && !slot) {
+      Alert.alert('Time chunein', 'Din aur waqt chunein, ya "Abhi" chunein.');
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await api.post('/bookings', {
+        scheduled_for: later && slot ? slot.toISOString() : undefined,
         service_id: service.id,
         address: address.trim(),
         latitude: coords ? coords.latitude : null,
@@ -62,6 +82,16 @@ export default function BookServiceScreen({ navigation, route }) {
       const { worker } = response.data;
 
       setLoading(false);
+
+      if (!worker) {
+        // Booked for later: a worker is assigned about an hour before.
+        Alert.alert(
+          '📅 Booking ho gayi!',
+          `${slotLabel(slot)} ke liye booking ho gayi.\nTaqreeban 1 ghanta pehle worker assign hoga aur aapko notification milegi.`,
+          [{ text: 'OK', onPress: () => navigation.navigate('MyBookings') }]
+        );
+        return;
+      }
 
       Alert.alert(
         '🎉 Booking Confirmed!',
@@ -81,8 +111,12 @@ export default function BookServiceScreen({ navigation, route }) {
         // Nothing was booked - the server found no free worker for this trade.
         Alert.alert(
           'No worker available right now',
-          `${data.message}\n\nAbhi koi ${service.category} free nahi hai. Thori der baad dobara try karein.`,
-          [{ text: 'OK' }]
+          later
+            ? data.message
+            : `${data.message}\n\nAbhi koi ${service.category} free nahi hai. "Baad mein" chun kar kisi aur waqt ki booking kar sakte hain.`,
+          later
+            ? [{ text: 'OK' }]
+            : [{ text: 'Baad mein book karein', onPress: chooseLater }, { text: 'OK' }]
         );
       } else if (error.response?.status === 401) {
         Alert.alert('Session expired', 'Please log out and log in again.');
@@ -147,6 +181,49 @@ export default function BookServiceScreen({ navigation, route }) {
             )}
           </TouchableOpacity>
 
+          <Text style={styles.label}>Kab chahiye?</Text>
+          <View style={styles.whenRow}>
+            <TouchableOpacity
+              style={[styles.whenBtn, !later && styles.whenBtnOn]}
+              onPress={() => { setLater(false); setSlot(null); }}
+            >
+              <Text style={[styles.whenText, !later && styles.whenTextOn]}>⚡ Abhi</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.whenBtn, later && styles.whenBtnOn]}
+              onPress={chooseLater}
+            >
+              <Text style={[styles.whenText, later && styles.whenTextOn]}>📅 Baad mein</Text>
+            </TouchableOpacity>
+          </View>
+
+          {later && currentDay && (
+            <View style={styles.pickerBox}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+                {days.map((d) => (
+                  <TouchableOpacity
+                    key={d.key}
+                    style={[styles.chip, d.key === currentDay.key && styles.chipOn]}
+                    onPress={() => { setDayKey(d.key); setSlot(null); }}
+                  >
+                    <Text style={[styles.chipText, d.key === currentDay.key && styles.chipTextOn]}>{d.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+              <View style={styles.slotGrid}>
+                {currentDay.slots.map((t) => {
+                  const on = slot && slot.getTime() === t.getTime();
+                  return (
+                    <TouchableOpacity key={t.getTime()} style={[styles.slot, on && styles.chipOn]} onPress={() => setSlot(t)}>
+                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{timeLabel(t)}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              {slot && <Text style={styles.slotChosen}>✅ {slotLabel(slot)}</Text>}
+            </View>
+          )}
+
           <Text style={styles.label}>Additional Notes (Optional)</Text>
           <TextInput
             style={styles.input}
@@ -206,6 +283,78 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     marginBottom: 16,
+  },
+  whenRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  whenBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+  whenBtnOn: {
+    borderColor: '#6353f7',
+    backgroundColor: '#6353f7',
+  },
+  whenText: {
+    color: '#555',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  whenTextOn: {
+    color: '#fff',
+  },
+  pickerBox: {
+    marginBottom: 16,
+  },
+  chipRow: {
+    marginBottom: 10,
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 18,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    marginRight: 8,
+    backgroundColor: '#fff',
+  },
+  chipOn: {
+    borderColor: '#6353f7',
+    backgroundColor: '#6353f7',
+  },
+  chipText: {
+    color: '#444',
+    fontSize: 13,
+  },
+  chipTextOn: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  slotGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  slot: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    paddingVertical: 8,
+    width: '30%',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+  slotChosen: {
+    marginTop: 10,
+    color: '#10b981',
+    fontWeight: '600',
   },
   locationBtn: {
     borderWidth: 1,
