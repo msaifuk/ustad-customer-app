@@ -117,7 +117,12 @@ export default function MyBookingsScreen({ navigation }) {
       ) : (
         <View style={styles.bookingsList}>
           {bookings.map((booking) => (
-            <View key={booking.id} style={styles.bookingCard}>
+            <TouchableOpacity
+              key={booking.id}
+              style={styles.bookingCard}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('BookingDetail', { id: booking.id })}
+            >
 
               <View style={styles.bookingHeader}>
                 <Text style={styles.serviceName}>
@@ -199,7 +204,8 @@ export default function MyBookingsScreen({ navigation }) {
                 </TouchableOpacity>
               )}
 
-            </View>
+              <Text style={styles.detailsLink}>Tafseel dekhein ›</Text>
+            </TouchableOpacity>
           ))}
         </View>
       )}
@@ -210,6 +216,13 @@ export default function MyBookingsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  detailsLink: {
+    color: '#6353f7',
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'right',
+    marginTop: 10,
+  },
   scheduledText: {
     fontSize: 14,
     color: '#6353f7',

@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
+import { useOpenBookingFromNotification } from '../utils/openFromNotification';
 
 const SERVICE_ICONS = {
   'Electrician': '⚡',
@@ -23,6 +24,9 @@ export default function HomeScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
+
+  // Tapping a booking notification opens that booking.
+  useOpenBookingFromNotification(navigation, ['booking_status', 'booking_cancelled']);
 
   useEffect(() => {
     fetchServices();

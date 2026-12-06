@@ -1,0 +1,244 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  View, Text, ScrollView, StyleSheet, ActivityIndicator,
+  RefreshControl, TouchableOpacity, Alert, Linking,
+} from 'react-native';
+import api from '../utils/api';
+import { slotLabel } from '../utils/slots';
+import { stepLabel, stepTime } from '../utils/timeline';
+
+const STATUS = {
+  scheduled: ['📅 Scheduled', '#6353f7'],
+  pending: ['⏳ Worker ka intezar', '#f59e0b'],
+  accepted: ['✅ Accepted', '#3b82f6'],
+  on_the_way: ['🚗 Raste mein', '#8b5cf6'],
+  arrived: ['📍 Pohanch gaya', '#06b6d4'],
+  in_progress: ['🔧 Kaam jari hai', '#f97316'],
+  completed: ['✅ Mukammal', '#10b981'],
+  cancelled: ['❌ Cancelled', '#ef4444'],
+};
+const LIVE = ['scheduled', 'pending', 'accepted', 'on_the_way', 'arrived', 'in_progress'];
+
+export default function BookingDetailScreen({ navigation, route }) {
+  const id = route.params?.id;
+  const [booking, setBooking] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const timer = useRef(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get(`/bookings/${id}`);
+      setBooking(res.data.booking);
+      setError('');
+    } catch (e) {
+      setError(e.response?.status === 404
+        ? 'Yeh booking nahi mili.'
+        : 'Internet ka masla hai. Neeche kheench kar dobara koshish karein.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [id]);
+
+  // Load when shown (e.g. back from rating), and keep it fresh while the job is live.
+  useEffect(() => {
+    const onFocus = navigation.addListener('focus', load);
+    const onBlur = navigation.addListener('blur', () => clearInterval(timer.current));
+    return () => { onFocus(); onBlur(); clearInterval(timer.current); };
+  }, [navigation, load]);
+
+  useEffect(() => {
+    clearInterval(timer.current);
+    if (booking && LIVE.includes(booking.status)) {
+      timer.current = setInterval(load, 20000);
+    }
+    return () => clearInterval(timer.current);
+  }, [booking?.status, load]);
+
+  const cancel = () => {
+    Alert.alert('Cancel booking?', 'Kya aap yeh booking cancel karna chahte hain?', [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Yes, cancel',
+        style: 'destructive',
+        onPress: async () => {
+          setBusy(true);
+          try {
+            await api.put(`/bookings/${id}/cancel`, { reason: 'Cancelled by customer' });
+            await load();
+          } catch (e) {
+            Alert.alert('Error', e.response?.data?.message || 'Could not cancel the booking');
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  };
+
+  const call = () => Linking.openURL(`tel:${booking.worker_phone}`)
+    .catch(() => Alert.alert('Error', 'Could not open the phone dialer'));
+
+  if (loading) {
+    return <View style={styles.center}><ActivityIndicator size="large" color="#6353f7" /></View>;
+  }
+
+  const [statusText, statusColor] = STATUS[booking?.status] || [booking?.status, '#666'];
+
+  return (
+    <ScrollView
+      style={styles.container}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    >
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text style={styles.backText}>← Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.title}>Booking #{id}</Text>
+      </View>
+
+      {!booking ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => { setLoading(true); load(); }}>
+            <Text style={styles.retryText}>Dobara koshish karein</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.body}>
+          {error ? <Text style={styles.staleText}>{error}</Text> : null}
+
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.service}>{booking.service_name || 'Service'}</Text>
+              <View style={[styles.badge, { backgroundColor: statusColor + '20' }]}>
+                <Text style={[styles.badgeText, { color: statusColor }]}>{statusText}</Text>
+              </View>
+            </View>
+            <Text style={styles.price}>PKR {Number(booking.amount).toLocaleString('en-PK')}</Text>
+            <Text style={styles.muted}>💵 Payment: cash, kaam ke baad worker ko</Text>
+            {booking.scheduled_for ? (
+              <Text style={styles.scheduled}>📅 Waqt: {slotLabel(booking.scheduled_for)}</Text>
+            ) : null}
+            {booking.status === 'scheduled' ? (
+              <Text style={styles.muted}>Worker taqreeban 1 ghanta pehle assign hoga.</Text>
+            ) : null}
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Pata</Text>
+            <Text style={styles.text}>📍 {booking.address}</Text>
+            {booking.notes ? <Text style={styles.text}>📝 {booking.notes}</Text> : null}
+          </View>
+
+          {booking.worker_name ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Aapka worker</Text>
+              <Text style={styles.workerName}>👷 {booking.worker_name}</Text>
+              <Text style={styles.text}>
+                {booking.worker_level}
+                {'  ·  '}⭐ {Number(booking.worker_rating) > 0 ? Number(booking.worker_rating).toFixed(1) : 'New'}
+                {booking.worker_jobs != null ? `  ·  ${booking.worker_jobs} jobs` : ''}
+              </Text>
+              {booking.worker_phone ? (
+                <TouchableOpacity style={styles.callBtn} onPress={call}>
+                  <Text style={styles.callText}>📞 Call {booking.worker_name}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Kya kya hua</Text>
+            {booking.timeline.map((s, i) => (
+              <View key={i} style={styles.step}>
+                <View style={styles.stepRail}>
+                  <View style={[styles.dot, i === booking.timeline.length - 1 && { backgroundColor: statusColor }]} />
+                  {i < booking.timeline.length - 1 ? <View style={styles.line} /> : null}
+                </View>
+                <View style={styles.stepBody}>
+                  <Text style={styles.stepText}>{stepLabel(s)}</Text>
+                  <Text style={styles.stepTime}>{stepTime(s)}</Text>
+                </View>
+              </View>
+            ))}
+            {booking.status === 'cancelled' && booking.cancel_reason ? (
+              <Text style={styles.cancelReason}>Wajah: {booking.cancel_reason}</Text>
+            ) : null}
+          </View>
+
+          {booking.status === 'completed' && booking.rating ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Aapki rating</Text>
+              <Text style={styles.stars}>{'★'.repeat(booking.rating.value)}<Text style={styles.starsOff}>{'★'.repeat(5 - booking.rating.value)}</Text></Text>
+              {booking.rating.review ? <Text style={styles.text}>"{booking.rating.review}"</Text> : null}
+            </View>
+          ) : null}
+
+          {booking.status === 'completed' && !booking.rated ? (
+            <TouchableOpacity
+              style={styles.rateBtn}
+              onPress={() => navigation.navigate('RateWorker', { booking })}
+            >
+              <Text style={styles.rateText}>⭐ Worker ko rating dein</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {booking.can_cancel ? (
+            <TouchableOpacity style={styles.cancelBtn} onPress={cancel} disabled={busy}>
+              {busy ? <ActivityIndicator color="#ef4444" /> : <Text style={styles.cancelText}>Cancel Booking</Text>}
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      )}
+      <View style={{ height: 40 }} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#f8f9fa' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header: { padding: 20, paddingTop: 50, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 16 },
+  backText: { color: '#6353f7', fontSize: 16 },
+  title: { fontSize: 20, fontWeight: 'bold', color: '#1a1a2e' },
+  body: { padding: 16 },
+  card: {
+    backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 12,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2,
+  },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  service: { fontSize: 18, fontWeight: 'bold', color: '#1a1a2e', flex: 1 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  badgeText: { fontSize: 12, fontWeight: '600' },
+  price: { fontSize: 22, fontWeight: 'bold', color: '#6353f7', marginTop: 8, marginBottom: 4 },
+  muted: { fontSize: 13, color: '#888', marginTop: 2 },
+  scheduled: { fontSize: 14, color: '#6353f7', fontWeight: '600', marginTop: 6 },
+  cardTitle: { fontSize: 13, fontWeight: '700', color: '#888', marginBottom: 8, textTransform: 'uppercase' },
+  text: { fontSize: 14, color: '#444', marginBottom: 4, lineHeight: 20 },
+  workerName: { fontSize: 16, fontWeight: 'bold', color: '#1a1a2e', marginBottom: 4 },
+  callBtn: { backgroundColor: '#6353f7', borderRadius: 8, padding: 12, alignItems: 'center', marginTop: 10 },
+  callText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  step: { flexDirection: 'row', minHeight: 44 },
+  stepRail: { width: 20, alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#c7c2fb', marginTop: 5 },
+  line: { width: 2, flex: 1, backgroundColor: '#e5e3fd', marginTop: 2 },
+  stepBody: { flex: 1, paddingLeft: 8, paddingBottom: 12 },
+  stepText: { fontSize: 14, color: '#1a1a2e', fontWeight: '500' },
+  stepTime: { fontSize: 12, color: '#999', marginTop: 2 },
+  cancelReason: { color: '#ef4444', fontSize: 13, marginTop: 4 },
+  stars: { fontSize: 24, color: '#f59e0b', marginBottom: 4 },
+  starsOff: { color: '#ddd' },
+  rateBtn: { backgroundColor: '#fff9e6', borderRadius: 10, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#f59e0b', marginBottom: 12 },
+  rateText: { color: '#f59e0b', fontWeight: '700', fontSize: 15 },
+  cancelBtn: { backgroundColor: '#fff', borderRadius: 10, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#ef4444' },
+  cancelText: { color: '#ef4444', fontWeight: '700', fontSize: 15 },
+  errorBox: { alignItems: 'center', padding: 40 },
+  errorText: { fontSize: 15, color: '#666', textAlign: 'center', marginBottom: 16 },
+  retryBtn: { backgroundColor: '#6353f7', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  retryText: { color: '#fff', fontWeight: '600' },
+  staleText: { color: '#b45309', fontSize: 12, marginBottom: 8, textAlign: 'center' },
+});

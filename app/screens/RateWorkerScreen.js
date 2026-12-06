@@ -28,7 +28,7 @@ export default function RateWorkerScreen({ navigation, route }) {
       Alert.alert(
         '⭐ Shukriya!',
         'Aapka review submit ho gaya!',
-        [{ text: 'OK', onPress: () => navigation.navigate('MyBookings') }]
+        [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
     } catch (error) {
       Alert.alert('Error', error.response?.data?.message || 'Failed to submit rating');
