@@ -1,7 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const BASE_URL = 'https://ustad-backend-production-eba9.up.railway.app/api';
+export const BASE_URL = 'https://ustad-backend-production-eba9.up.railway.app/api';
 
 const api = axios.create({
   baseURL: BASE_URL,

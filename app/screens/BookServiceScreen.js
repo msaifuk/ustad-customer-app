@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, Alert, ActivityIndicator,
@@ -20,6 +20,29 @@ export default function BookServiceScreen({ navigation, route }) {
   const [days, setDays] = useState(() => availableDays());
   const [dayKey, setDayKey] = useState(null);
   const [slot, setSlot] = useState(null);
+  const [outside, setOutside] = useState(null); // message when the location is outside the service area
+
+  // Is this location somewhere we work? Never blocks booking if the check itself fails.
+  const checkArea = async (c) => {
+    try {
+      const res = await api.get(`/service-area?latitude=${c.latitude}&longitude=${c.longitude}`);
+      setOutside(res.data.inside === false ? res.data.message : null);
+    } catch (_) {
+      setOutside(null);
+    }
+  };
+
+  // If the customer already allowed location before, fill it in straight away.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status === 'granted' && alive) useMyLocation(true);
+      } catch (_) { /* optional */ }
+    })();
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseLater = () => {
     const fresh = availableDays(); // recompute so old slots disappear
@@ -30,17 +53,18 @@ export default function BookServiceScreen({ navigation, route }) {
   const currentDay = days.find((d) => d.key === dayKey) || days[0];
 
   // Optional: share the exact location so the worker can navigate straight to it.
-  const useMyLocation = async () => {
+  const useMyLocation = async (quiet = false) => {
     setLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Location off', 'Location ki ijazat nahi mili. Aap address likh kar bhi booking kar sakte hain.');
+        if (!quiet) Alert.alert('Location off', 'Location ki ijazat nahi mili. Aap address likh kar bhi booking kar sakte hain, lekin location se qareeb ka worker jaldi milta hai.');
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const c = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
       setCoords(c);
+      checkArea(c);
       // Fill the address box only if it is still empty; the customer can edit it.
       try {
         const [place] = await Location.reverseGeocodeAsync(c);
@@ -51,7 +75,7 @@ export default function BookServiceScreen({ navigation, route }) {
         if (guess) setAddress((current) => (current.trim() ? current : guess));
       } catch (_) { /* address lookup is optional */ }
     } catch (error) {
-      Alert.alert('Error', 'Location nahi mil saki. GPS on karein ya address likh dein.');
+      if (!quiet) Alert.alert('Error', 'Location nahi mil saki. GPS on karein ya address likh dein.');
     } finally {
       setLocating(false);
     }
@@ -118,6 +142,9 @@ export default function BookServiceScreen({ navigation, route }) {
             ? [{ text: 'OK' }]
             : [{ text: 'Baad mein book karein', onPress: chooseLater }, { text: 'OK' }]
         );
+      } else if (data?.code === 'OUTSIDE_SERVICE_AREA') {
+        setOutside(data.message);
+        Alert.alert('Service area se bahar', data.message);
       } else if (error.response?.status === 401) {
         Alert.alert('Session expired', 'Please log out and log in again.');
       } else {
@@ -169,17 +196,25 @@ export default function BookServiceScreen({ navigation, route }) {
 
           <TouchableOpacity
             style={[styles.locationBtn, coords && styles.locationBtnDone]}
-            onPress={useMyLocation}
+            onPress={() => useMyLocation(false)}
             disabled={locating}
           >
             {locating ? (
               <ActivityIndicator color="#6353f7" />
             ) : (
               <Text style={[styles.locationBtnText, coords && styles.locationBtnTextDone]}>
-                {coords ? '✅ Location shared — worker ko seedha rasta milega' : '📍 Meri current location use karein'}
+                {coords ? '✅ Location shared — qareeb ka worker milega' : '📍 Meri current location use karein'}
               </Text>
             )}
           </TouchableOpacity>
+          {!coords && !locating ? (
+            <Text style={styles.locationHint}>Location dene se aapke sab se qareeb wala worker aata hai.</Text>
+          ) : null}
+          {outside ? (
+            <View style={styles.outsideBox}>
+              <Text style={styles.outsideText}>📍 {outside}</Text>
+            </View>
+          ) : null}
 
           <Text style={styles.label}>Kab chahiye?</Text>
           <View style={styles.whenRow}>
@@ -255,9 +290,9 @@ export default function BookServiceScreen({ navigation, route }) {
           </View>
 
           <TouchableOpacity
-            style={styles.bookBtn}
+            style={[styles.bookBtn, outside && styles.bookBtnDisabled]}
             onPress={handleBooking}
-            disabled={loading}
+            disabled={loading || !!outside}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -273,6 +308,10 @@ export default function BookServiceScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  locationHint: { fontSize: 12, color: '#888', marginTop: -4, marginBottom: 8 },
+  outsideBox: { backgroundColor: '#fef2f2', borderColor: '#fca5a5', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
+  outsideText: { color: '#b91c1c', fontSize: 14, lineHeight: 20 },
+  bookBtnDisabled: { opacity: 0.4 },
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
@@ -511,4 +550,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-});
+});

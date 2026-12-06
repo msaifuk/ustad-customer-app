@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
 
-// When the person taps a notification about a booking, open that booking.
+// When the person taps a notification about a booking, open that booking (or its chat).
 // Call from the first logged-in screen; it stays mounted under every other screen.
 const handled = new Set();
 
@@ -14,7 +14,7 @@ export function useOpenBookingFromNotification(navigation, types) {
         if (!id || handled.has(id)) return;
         handled.add(id);
         if (data.bookingId && (!types || types.includes(data.type))) {
-          navigation.navigate('BookingDetail', { id: data.bookingId });
+          navigation.navigate(data.type === 'chat' ? 'Chat' : 'BookingDetail', { id: data.bookingId });
         }
       } catch (_) { /* a bad notification must never crash the app */ }
     };

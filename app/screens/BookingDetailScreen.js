@@ -6,6 +6,19 @@ import {
 import api from '../utils/api';
 import { slotLabel } from '../utils/slots';
 import { stepLabel, stepTime } from '../utils/timeline';
+import LiveMap, { DEFAULT_TILES, agoLabel } from '../utils/LiveMap';
+import { BASE_URL } from '../utils/api';
+
+// Map tile settings from the server, fetched once per app run.
+let tilesCache = null;
+async function mapTiles() {
+  if (tilesCache) return tilesCache;
+  try {
+    const res = await api.get('/map-config');
+    if (res.data && typeof res.data.url === 'string') tilesCache = res.data;
+  } catch (_) { /* use the default */ }
+  return tilesCache || DEFAULT_TILES;
+}
 
 const STATUS = {
   scheduled: ['📅 Scheduled', '#6353f7'],
@@ -30,6 +43,8 @@ export default function BookingDetailScreen({ navigation, route }) {
   const [reviewsOpen, setReviewsOpen] = useState(false);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const timer = useRef(null);
+  const [tiles, setTiles] = useState(DEFAULT_TILES);
+  useEffect(() => { mapTiles().then(setTiles); }, []);
 
   const load = useCallback(async () => {
     try {
@@ -56,7 +71,8 @@ export default function BookingDetailScreen({ navigation, route }) {
   useEffect(() => {
     clearInterval(timer.current);
     if (booking && LIVE.includes(booking.status)) {
-      timer.current = setInterval(load, 20000);
+      // Faster while the worker is driving over, so the map moves.
+      timer.current = setInterval(load, booking.status === 'on_the_way' ? 10000 : 20000);
     }
     return () => clearInterval(timer.current);
   }, [booking?.status, load]);
@@ -163,6 +179,26 @@ export default function BookingDetailScreen({ navigation, route }) {
                 {'  ·  '}⭐ {Number(booking.worker_rating) > 0 ? Number(booking.worker_rating).toFixed(1) : 'New'}
                 {booking.worker_jobs != null ? `  ·  ${booking.worker_jobs} jobs` : ''}
               </Text>
+              {booking.status === 'on_the_way' ? (
+                <>
+                  <LiveMap
+                    home={booking.latitude != null ? { latitude: booking.latitude, longitude: booking.longitude } : null}
+                    worker={booking.worker_location}
+                    tiles={tiles}
+                    baseUrl={String(BASE_URL).replace(/\/api\/?$/, '')}
+                  />
+                  {booking.worker_location ? (
+                    <Text style={styles.mapNote}>Worker ki location {agoLabel(booking.worker_location.at)} update hui</Text>
+                  ) : null}
+                </>
+              ) : null}
+              {booking.worker_distance_km != null ? (
+                <Text style={styles.distance}>
+                  {booking.status === 'on_the_way'
+                    ? `🚗 Worker aap se ${booking.worker_distance_km} km door hai`
+                    : `📏 Worker aap se ${booking.worker_distance_km} km door hai`}
+                </Text>
+              ) : null}
               {booking.worker_id ? (
                 <TouchableOpacity style={styles.reviewsToggle} onPress={toggleReviews}>
                   <Text style={styles.reviewsToggleText}>
@@ -192,6 +228,17 @@ export default function BookingDetailScreen({ navigation, route }) {
                     ) : null}
                   </View>
                 )
+              ) : null}
+              {booking.can_chat || booking.message_count > 0 ? (
+                <TouchableOpacity
+                  style={styles.chatBtn}
+                  onPress={() => navigation.navigate('Chat', { id: booking.id, name: booking.worker_name })}
+                >
+                  <Text style={styles.chatText}>
+                    💬 {booking.can_chat ? 'Worker se chat karein' : 'Chat dekhein'}
+                    {booking.unread_messages > 0 ? `  (${booking.unread_messages} naye)` : ''}
+                  </Text>
+                </TouchableOpacity>
               ) : null}
               {booking.worker_phone ? (
                 <TouchableOpacity style={styles.callBtn} onPress={call}>
@@ -282,6 +329,10 @@ const styles = StyleSheet.create({
   cancelReason: { color: '#ef4444', fontSize: 13, marginTop: 4 },
   stars: { fontSize: 24, color: '#f59e0b', marginBottom: 4 },
   starsOff: { color: '#ddd' },
+  chatBtn: { borderWidth: 1, borderColor: '#6353f7', borderRadius: 8, padding: 12, alignItems: 'center', marginTop: 10, backgroundColor: '#faf9ff' },
+  chatText: { color: '#6353f7', fontWeight: '600', fontSize: 15 },
+  mapNote: { fontSize: 12, color: '#888', marginTop: 4, textAlign: 'right' },
+  distance: { fontSize: 14, color: '#6353f7', fontWeight: '600', marginTop: 4 },
   reviewsToggle: { paddingVertical: 6, marginTop: 2 },
   reviewsToggleText: { color: '#6353f7', fontWeight: '600', fontSize: 14 },
   reviewsBox: { backgroundColor: '#faf9ff', borderRadius: 8, padding: 12, marginTop: 6 },

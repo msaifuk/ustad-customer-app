@@ -152,6 +152,12 @@ export default function MyBookingsScreen({ navigation }) {
                     {booking.worker_jobs != null ? `  ·  ${booking.worker_jobs} jobs` : ''}
                   </Text>
                 )}
+                {booking.unread_messages > 0 ? (
+                  <Text style={styles.unreadText}>💬 {booking.unread_messages} naya message</Text>
+                ) : null}
+                {booking.worker_distance_km != null ? (
+                  <Text style={styles.distanceText}>📏 Worker {booking.worker_distance_km} km door hai</Text>
+                ) : null}
                 <Text style={styles.detailText}>
                   💰 PKR {booking.amount}
                 </Text>
@@ -216,6 +222,18 @@ export default function MyBookingsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  unreadText: {
+    fontSize: 13,
+    color: '#ef4444',
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  distanceText: {
+    fontSize: 13,
+    color: '#6353f7',
+    fontWeight: '600',
+    marginBottom: 4,
+  },
   detailsLink: {
     color: '#6353f7',
     fontSize: 13,

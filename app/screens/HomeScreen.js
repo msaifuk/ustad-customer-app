@@ -26,7 +26,7 @@ export default function HomeScreen({ navigation }) {
   const [loadError, setLoadError] = useState(false);
 
   // Tapping a booking notification opens that booking.
-  useOpenBookingFromNotification(navigation, ['booking_status', 'booking_cancelled']);
+  useOpenBookingFromNotification(navigation, ['booking_status', 'booking_cancelled', 'chat']);
 
   useEffect(() => {
     fetchServices();
