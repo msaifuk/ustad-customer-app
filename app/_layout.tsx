@@ -3,6 +3,10 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LangGate } from './utils/i18n';
+import { installCrashReporting, ErrorBoundary, setCurrentScreen } from './utils/crash';
+
+// Report crashes to our server (and send any saved from last time).
+installCrashReporting();
 
 import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
@@ -14,6 +18,7 @@ import ForgotPasswordScreen from './screens/ForgotPasswordScreen';
 import AccountScreen from './screens/AccountScreen';
 import BookingDetailScreen from './screens/BookingDetailScreen';
 import ChatScreen from './screens/ChatScreen';
+import InviteScreen from './screens/InviteScreen';
 
 const Stack = createStackNavigator();
 
@@ -29,7 +34,15 @@ function AppNavigator() {
   }
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+      screenListeners={{
+        state: (e) => {
+          const st = e.data && e.data.state;
+          if (st && st.routes) setCurrentScreen(st.routes[st.index].name);
+        },
+      }}
+    >
       {user ? (
         <>
           <Stack.Screen name="Home" component={HomeScreen} />
@@ -37,6 +50,7 @@ function AppNavigator() {
           <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
           <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
+          <Stack.Screen name="Invite" component={InviteScreen} />
           <Stack.Screen name="RateWorker" component={RateWorkerScreen} />
           <Stack.Screen name="Account" component={AccountScreen} />
         </>
@@ -54,9 +68,11 @@ function AppNavigator() {
 export default function RootLayout() {
   return (
     <LangGate>
-      <AuthProvider>
-        <AppNavigator />
-      </AuthProvider>
+      <ErrorBoundary>
+        <AuthProvider>
+          <AppNavigator />
+        </AuthProvider>
+      </ErrorBoundary>
     </LangGate>
   );
 }

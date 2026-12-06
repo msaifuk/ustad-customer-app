@@ -14,6 +14,7 @@ export default function RegisterScreen({ navigation }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [referral, setReferral] = useState('');
   const { register } = useAuth();
 
   const handleRegister = async () => {
@@ -30,10 +31,15 @@ export default function RegisterScreen({ navigation }) {
       return;
     }
     setLoading(true);
-    const result = await register(name, phone, password);
+    const result = await register(name, phone, password, referral.trim());
     setLoading(false);
     if (!result.success) {
       Alert.alert(t('Error'), result.message);
+    } else if (result.welcome) {
+      Alert.alert(
+        t('🎁 Khush aamdeed!'),
+        t('Dost ke code se aapko pehli booking par Rs {amount} off mila. Booking karte waqt yeh khud lag jayega.', { amount: result.welcome.discount })
+      );
     }
   };
 
@@ -84,6 +90,17 @@ export default function RegisterScreen({ navigation }) {
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
+            placeholderTextColor="#999"
+          />
+
+          <TextInput
+            style={styles.input}
+            placeholder={t('Dost ka invite code (agar hai)')}
+            value={referral}
+            onChangeText={(v) => setReferral(v.toUpperCase())}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={24}
             placeholderTextColor="#999"
           />
 

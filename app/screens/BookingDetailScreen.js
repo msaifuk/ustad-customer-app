@@ -155,7 +155,12 @@ export default function BookingDetailScreen({ navigation, route }) {
                 <Text style={[styles.badgeText, { color: statusColor }]}>{t(statusText)}</Text>
               </View>
             </View>
-            <Text style={styles.price}>{t('PKR')}{' '}{Number(booking.amount).toLocaleString('en-PK')}</Text>
+            <Text style={styles.price}>{t('PKR')}{' '}{Number(booking.payable ?? booking.amount).toLocaleString('en-PK')}</Text>
+            {booking.discount > 0 ? (
+              <Text style={styles.discountNote}>
+                {t('Asal qeemat Rs {amount} · Promo {code}: −Rs {discount}', { amount: Number(booking.amount), code: booking.promo_code || '', discount: booking.discount })}
+              </Text>
+            ) : null}
             <Text style={styles.muted}>{t('💵 Payment: cash, kaam ke baad worker ko')}</Text>
             {booking.scheduled_for ? (
               <Text style={styles.scheduled}>{t('📅 Waqt:')}{' '}{slotLabel(booking.scheduled_for)}</Text>
@@ -332,6 +337,7 @@ const styles = StyleSheet.create({
   starsOff: { color: '#ddd' },
   chatBtn: { borderWidth: 1, borderColor: '#6353f7', borderRadius: 8, padding: 12, alignItems: 'center', marginTop: 10, backgroundColor: '#faf9ff' },
   chatText: { color: '#6353f7', fontWeight: '600', fontSize: 15 },
+  discountNote: { fontSize: 13, color: '#047857', marginBottom: 2 },
   mapNote: { fontSize: 12, color: '#888', marginTop: 4, textAlign: 'right' },
   distance: { fontSize: 14, color: '#6353f7', fontWeight: '600', marginTop: 4 },
   reviewsToggle: { paddingVertical: 6, marginTop: 2 },

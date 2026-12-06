@@ -160,7 +160,8 @@ export default function MyBookingsScreen({ navigation }) {
                   <Text style={styles.distanceText}>{t('📏 Worker {km} km door hai', { km: booking.worker_distance_km })}</Text>
                 ) : null}
                 <Text style={styles.detailText}>
-                  {t('💰 PKR')}{' '}{booking.amount}
+                  {t('💰 PKR')}{' '}{booking.payable ?? booking.amount}
+                  {Number(booking.discount) > 0 ? `  (${t('Rs {discount} off', { discount: Number(booking.discount) })})` : ''}
                 </Text>
                 {booking.scheduled_for ? (
                   <Text style={styles.scheduledText}>📅 {slotLabel(booking.scheduled_for)}</Text>

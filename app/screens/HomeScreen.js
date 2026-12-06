@@ -27,7 +27,7 @@ export default function HomeScreen({ navigation }) {
   const [loadError, setLoadError] = useState(false);
 
   // Tapping a booking notification opens that booking.
-  useOpenBookingFromNotification(navigation, ['booking_status', 'booking_cancelled', 'chat']);
+  useOpenBookingFromNotification(navigation, ['booking_status', 'booking_cancelled', 'chat', 'promo']);
 
   useEffect(() => {
     fetchServices();
@@ -90,6 +90,11 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.bannerBadgeText}>{t('✓ Verified Workers')}</Text>
         </View>
       </View>
+
+      {/* Invite friends */}
+      <TouchableOpacity onPress={() => navigation.navigate('Invite')} style={styles.inviteBanner}>
+        <Text style={styles.inviteText}>{t('🎁 Dost ko invite karein aur inaam payein ›')}</Text>
+      </TouchableOpacity>
 
       {/* My Bookings button (moved down, away from the top of the screen) */}
       <TouchableOpacity
@@ -169,6 +174,21 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  inviteBanner: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#fff7ed',
+    borderWidth: 1,
+    borderColor: '#fdba74',
+  },
+  inviteText: {
+    color: '#9a3412',
+    fontWeight: '700',
+    fontSize: 14,
+    textAlign: 'center',
+  },
   accountBtn: {
     marginHorizontal: 16,
     marginBottom: 16,

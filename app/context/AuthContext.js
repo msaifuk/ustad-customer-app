@@ -67,10 +67,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const register = async (name, phone, password) => {
+  const register = async (name, phone, password, referralCode) => {
     try {
-      const response = await api.post('/auth/customer/register', { 
-        name, phone, password 
+      const response = await api.post('/auth/customer/register', {
+        name, phone, password, referral_code: referralCode || undefined,
       });
       const { token, user } = response.data;
       await AsyncStorage.setItem('token', token);
@@ -79,7 +79,7 @@ export const AuthProvider = ({ children }) => {
       setToken(token);
       setUser(user);
       registerForPush();
-      return { success: true };
+      return { success: true, welcome: response.data.welcome || null };
     } catch (error) {
       return { 
         success: false, 

@@ -8,6 +8,7 @@ import * as Location from 'expo-location';
 import api from '../utils/api';
 import { availableDays, slotLabel, timeLabel } from '../utils/slots';
 import { t } from '../utils/i18n';
+import PromoBox from '../utils/PromoBox';
 
 export default function BookServiceScreen({ navigation, route }) {
   const { service } = route.params;
@@ -21,6 +22,7 @@ export default function BookServiceScreen({ navigation, route }) {
   const [days, setDays] = useState(() => availableDays());
   const [dayKey, setDayKey] = useState(null);
   const [slot, setSlot] = useState(null);
+  const [promo, setPromo] = useState(null); // { code, discount } applied to this booking
   const [outside, setOutside] = useState(null); // message when the location is outside the service area
 
   // Is this location somewhere we work? Never blocks booking if the check itself fails.
@@ -102,6 +104,7 @@ export default function BookServiceScreen({ navigation, route }) {
         latitude: coords ? coords.latitude : null,
         longitude: coords ? coords.longitude : null,
         notes,
+        promo_code: promo ? promo.code : undefined,
       });
 
       const { worker } = response.data;
@@ -143,6 +146,9 @@ export default function BookServiceScreen({ navigation, route }) {
             ? [{ text: t('OK') }]
             : [{ text: t('Baad mein book karein'), onPress: chooseLater }, { text: t('OK') }]
         );
+      } else if (data?.code === 'PROMO_INVALID') {
+        setPromo(null);
+        Alert.alert(t('Promo code'), data.message);
       } else if (data?.code === 'OUTSIDE_SERVICE_AREA') {
         setOutside(data.message);
         Alert.alert(t('Service area se bahar'), data.message);
@@ -271,6 +277,8 @@ export default function BookServiceScreen({ navigation, route }) {
             placeholderTextColor="#999"
           />
 
+          <PromoBox serviceId={service.id} value={promo} onChange={setPromo} />
+
           {/* Price Summary */}
           <View style={styles.priceSummary}>
             <Text style={styles.priceSummaryTitle}>{t('Price Summary')}</Text>
@@ -282,10 +290,16 @@ export default function BookServiceScreen({ navigation, route }) {
               <Text style={styles.priceLabel}>{t('Platform Fee')}</Text>
               <Text style={styles.priceValue}>{t('PKR 0')}</Text>
             </View>
+            {promo ? (
+              <View style={styles.priceRow}>
+                <Text style={styles.discountLabel}>{t('Promo ({code})', { code: promo.code })}</Text>
+                <Text style={styles.discountValue}>− {t('PKR')} {promo.discount}</Text>
+              </View>
+            ) : null}
             <View style={styles.divider} />
             <View style={styles.priceRow}>
               <Text style={styles.totalLabel}>{t('Total')}</Text>
-              <Text style={styles.totalValue}>{t('PKR')}{' '}{service.fixed_price}</Text>
+              <Text style={styles.totalValue}>{t('PKR')}{' '}{Math.max(0, Number(service.fixed_price) - (promo ? promo.discount : 0))}</Text>
             </View>
             <Text style={styles.cashNote}>{t('💵 Cash payment on completion')}</Text>
           </View>
@@ -309,6 +323,8 @@ export default function BookServiceScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  discountLabel: { fontSize: 14, color: '#047857' },
+  discountValue: { fontSize: 14, color: '#047857', fontWeight: '600' },
   locationHint: { fontSize: 12, color: '#888', marginTop: -4, marginBottom: 8 },
   outsideBox: { backgroundColor: '#fef2f2', borderColor: '#fca5a5', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
   outsideText: { color: '#b91c1c', fontSize: 14, lineHeight: 20 },

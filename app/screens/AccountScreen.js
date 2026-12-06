@@ -67,6 +67,12 @@ export default function AccountScreen({ navigation }) {
           {me.trade ? <Text style={styles.detail}>🔧 {me.trade}{me.level ? ` · ${me.level}` : ''}</Text> : null}
         </View>
 
+        <View style={styles.card}>
+          <TouchableOpacity style={styles.rowBtn} onPress={() => navigation.navigate('Invite')}>
+            <Text style={styles.rowText}>{t('🎁 Dost ko invite karein · Mere offers')}</Text>
+          </TouchableOpacity>
+        </View>
+
         <Text style={styles.sectionTitle}>{t('🌐 Zubaan (Language)')}</Text>
         <View style={styles.card}>
           <LanguagePicker />
