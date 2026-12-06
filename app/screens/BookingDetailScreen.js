@@ -26,6 +26,9 @@ export default function BookingDetailScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reviews, setReviews] = useState(null); // the worker's recent reviews, loaded on tap
+  const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
   const timer = useRef(null);
 
   const load = useCallback(async () => {
@@ -77,6 +80,23 @@ export default function BookingDetailScreen({ navigation, route }) {
         },
       },
     ]);
+  };
+
+  const toggleReviews = async () => {
+    if (reviewsOpen) { setReviewsOpen(false); return; }
+    setReviewsOpen(true);
+    if (reviews && reviews.workerId === booking.worker_id) return;
+    setReviewsLoading(true);
+    try {
+      const res = await api.get(`/ratings/worker/${booking.worker_id}?limit=20`);
+      setReviews({ workerId: booking.worker_id, ...res.data });
+    } catch (e) {
+      setReviews(null);
+      setReviewsOpen(false);
+      Alert.alert('Error', 'Reviews load nahi ho sakin. Dobara koshish karein.');
+    } finally {
+      setReviewsLoading(false);
+    }
   };
 
   const call = () => Linking.openURL(`tel:${booking.worker_phone}`)
@@ -143,6 +163,36 @@ export default function BookingDetailScreen({ navigation, route }) {
                 {'  ·  '}⭐ {Number(booking.worker_rating) > 0 ? Number(booking.worker_rating).toFixed(1) : 'New'}
                 {booking.worker_jobs != null ? `  ·  ${booking.worker_jobs} jobs` : ''}
               </Text>
+              {booking.worker_id ? (
+                <TouchableOpacity style={styles.reviewsToggle} onPress={toggleReviews}>
+                  <Text style={styles.reviewsToggleText}>
+                    {reviewsOpen ? 'Reviews band karein ▴' : '⭐ Is worker ki reviews dekhein ▾'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+              {reviewsOpen ? (
+                reviewsLoading || !reviews ? (
+                  <ActivityIndicator color="#6353f7" style={{ marginVertical: 8 }} />
+                ) : (
+                  <View style={styles.reviewsBox}>
+                    <Text style={styles.reviewsSummary}>
+                      {reviews.stats.total_ratings > 0
+                        ? `⭐ ${Number(reviews.stats.average_rating).toFixed(1)} · ${reviews.stats.total_ratings} ratings`
+                        : 'Abhi tak koi rating nahi — naya worker'}
+                    </Text>
+                    {reviews.ratings.filter((r) => r.review).slice(0, 5).map((r) => (
+                      <View key={r.id} style={styles.reviewItem}>
+                        <Text style={styles.reviewStars}>{'★'.repeat(r.rating)}<Text style={styles.starsOff}>{'★'.repeat(5 - r.rating)}</Text></Text>
+                        <Text style={styles.reviewText}>"{r.review}"</Text>
+                        <Text style={styles.reviewMeta}>{r.customer_name || 'Customer'}{r.service_name ? ` · ${r.service_name}` : ''}</Text>
+                      </View>
+                    ))}
+                    {reviews.stats.total_ratings > 0 && !reviews.ratings.some((r) => r.review) ? (
+                      <Text style={styles.reviewMeta}>Abhi tak kisi ne likh kar review nahi di.</Text>
+                    ) : null}
+                  </View>
+                )
+              ) : null}
               {booking.worker_phone ? (
                 <TouchableOpacity style={styles.callBtn} onPress={call}>
                   <Text style={styles.callText}>📞 Call {booking.worker_name}</Text>
@@ -232,6 +282,14 @@ const styles = StyleSheet.create({
   cancelReason: { color: '#ef4444', fontSize: 13, marginTop: 4 },
   stars: { fontSize: 24, color: '#f59e0b', marginBottom: 4 },
   starsOff: { color: '#ddd' },
+  reviewsToggle: { paddingVertical: 6, marginTop: 2 },
+  reviewsToggleText: { color: '#6353f7', fontWeight: '600', fontSize: 14 },
+  reviewsBox: { backgroundColor: '#faf9ff', borderRadius: 8, padding: 12, marginTop: 6 },
+  reviewsSummary: { fontSize: 14, fontWeight: '700', color: '#1a1a2e', marginBottom: 6 },
+  reviewItem: { borderTopWidth: 1, borderTopColor: '#eeeafd', paddingTop: 8, marginTop: 6 },
+  reviewStars: { fontSize: 14, color: '#f59e0b' },
+  reviewText: { fontSize: 14, color: '#333', marginTop: 4, lineHeight: 20 },
+  reviewMeta: { fontSize: 12, color: '#888', marginTop: 4 },
   rateBtn: { backgroundColor: '#fff9e6', borderRadius: 10, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#f59e0b', marginBottom: 12 },
   rateText: { color: '#f59e0b', fontWeight: '700', fontSize: 15 },
   cancelBtn: { backgroundColor: '#fff', borderRadius: 10, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#ef4444' },
