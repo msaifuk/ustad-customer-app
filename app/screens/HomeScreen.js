@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import { useOpenBookingFromNotification } from '../utils/openFromNotification';
+import { t } from '../utils/i18n';
 
 const SERVICE_ICONS = {
   'Electrician': '⚡',
@@ -58,7 +59,7 @@ export default function HomeScreen({ navigation }) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#6353f7" />
-        <Text style={styles.loadingText}>Loading services...</Text>
+        <Text style={styles.loadingText}>{t('Loading services...')}</Text>
       </View>
     );
   }
@@ -73,20 +74,20 @@ export default function HomeScreen({ navigation }) {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.greeting}>Assalam o Alaikum! 👋</Text>
+          <Text style={styles.greeting}>{t('Assalam o Alaikum! 👋')}</Text>
           <Text style={styles.userName}>{user?.name}</Text>
         </View>
         <TouchableOpacity onPress={logout} style={styles.logoutBtn}>
-          <Text style={styles.logoutText}>Logout</Text>
+          <Text style={styles.logoutText}>{t('Logout')}</Text>
         </TouchableOpacity>
       </View>
 
       {/* Hero Banner */}
       <View style={styles.banner}>
-        <Text style={styles.bannerTitle}>Koi bhi kaam</Text>
-        <Text style={styles.bannerSubtitle}>Verified workers — seedha aapke ghar</Text>
+        <Text style={styles.bannerTitle}>{t('Koi bhi kaam')}</Text>
+        <Text style={styles.bannerSubtitle}>{t('Verified workers — seedha aapke ghar')}</Text>
         <View style={styles.bannerBadge}>
-          <Text style={styles.bannerBadgeText}>✓ Verified Workers</Text>
+          <Text style={styles.bannerBadgeText}>{t('✓ Verified Workers')}</Text>
         </View>
       </View>
 
@@ -95,32 +96,32 @@ export default function HomeScreen({ navigation }) {
         onPress={() => navigation.navigate('MyBookings')}
         style={styles.myBookingsBtn}
       >
-        <Text style={styles.myBookingsText}>📋 My Bookings</Text>
+        <Text style={styles.myBookingsText}>{t('📋 My Bookings')}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         onPress={() => navigation.navigate('Account')}
         style={styles.accountBtn}
       >
-        <Text style={styles.accountText}>👤 Account, password aur madad</Text>
+        <Text style={styles.accountText}>{t('👤 Account, password aur madad')}</Text>
       </TouchableOpacity>
 
       {/* Categories */}
-      <Text style={styles.sectionTitle}>Services</Text>
+      <Text style={styles.sectionTitle}>{t('Services')}</Text>
 
       {/* Shown instead of an empty list when the services could not load */}
       {(loadError || services.length === 0) && (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>
             {loadError
-              ? 'Services load nahi ho sakin. Internet check karein.'
-              : 'Abhi koi service available nahi.'}
+              ? t('Services load nahi ho sakin. Internet check karein.')
+              : t('Abhi koi service available nahi.')}
           </Text>
           <TouchableOpacity
             style={styles.retryBtn}
             onPress={() => { setLoading(true); fetchServices(); }}
           >
-            <Text style={styles.retryText}>Dobara koshish karein</Text>
+            <Text style={styles.retryText}>{t('Dobara koshish karein')}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -131,7 +132,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.categoryIcon}>
               {SERVICE_ICONS[category] || '🔨'}
             </Text>
-            <Text style={styles.categoryTitle}>{category}</Text>
+            <Text style={styles.categoryTitle}>{t(category)}</Text>
           </View>
 
           {services
@@ -146,15 +147,15 @@ export default function HomeScreen({ navigation }) {
                   <Text style={styles.serviceName}>{service.name}</Text>
                   <Text style={styles.serviceDesc}>{service.description}</Text>
                   <Text style={styles.serviceDuration}>
-                    ⏱ {service.duration_minutes} minutes
+                    ⏱ {t('{n} minutes', { n: service.duration_minutes })}
                   </Text>
                 </View>
                 <View style={styles.servicePriceContainer}>
                   <Text style={styles.servicePrice}>
-                    PKR {service.fixed_price}
+                    {t('PKR')}{' '}{service.fixed_price}
                   </Text>
                   <View style={styles.bookBtn}>
-                    <Text style={styles.bookBtnText}>Book</Text>
+                    <Text style={styles.bookBtnText}>{t('Book')}</Text>
                   </View>
                 </View>
               </TouchableOpacity>

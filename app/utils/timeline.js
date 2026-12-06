@@ -1,4 +1,5 @@
 import { slotLabel } from './slots';
+import { t } from './i18n';
 
 // Words for each step of a booking's timeline (customer side).
 const LABELS = {
@@ -14,12 +15,12 @@ const LABELS = {
 };
 
 export function stepLabel(step) {
-  if (step.type === 'booked' && step.scheduled) return '📅 Baad ke liye booking ki';
+  if (step.type === 'booked' && step.scheduled) return t('📅 Baad ke liye booking ki');
   if (step.type === 'cancelled') {
-    if (step.by === 'customer') return '❌ Aap ne cancel ki';
-    return '❌ Booking cancel ho gayi';
+    if (step.by === 'customer') return t('❌ Aap ne cancel ki');
+    return t('❌ Booking cancel ho gayi');
   }
-  return LABELS[step.type] || step.type;
+  return t(LABELS[step.type] || step.type);
 }
 
 export function stepTime(step, now = new Date()) {

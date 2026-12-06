@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api, { setUnauthorizedHandler } from '../utils/api';
 import { registerForPush, unregisterPush } from '../utils/notifications';
+import { t } from '../utils/i18n';
 
 const AuthContext = createContext();
 
@@ -25,7 +26,7 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.removeItem('user');
       setToken(null);
       setUser(null);
-      Alert.alert('Session expired', 'Please log in again.');
+      Alert.alert(t('Session expired'), t('Please log in again.'));
     });
     return () => setUnauthorizedHandler(null);
   }, []);
@@ -61,7 +62,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return { 
         success: false, 
-        message: error.response?.data?.message || 'Login failed' 
+        message: error.response?.data?.message || t('Login failed') 
       };
     }
   };
@@ -82,7 +83,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return { 
         success: false, 
-        message: error.response?.data?.message || 'Registration failed' 
+        message: error.response?.data?.message || t('Registration failed') 
       };
     }
   };

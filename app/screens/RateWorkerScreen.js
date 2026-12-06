@@ -4,6 +4,7 @@ import {
   Alert, ActivityIndicator, TextInput, ScrollView
 } from 'react-native';
 import api from '../utils/api';
+import { t } from '../utils/i18n';
 
 export default function RateWorkerScreen({ navigation, route }) {
   const { booking } = route.params;
@@ -13,7 +14,7 @@ export default function RateWorkerScreen({ navigation, route }) {
 
   const handleSubmit = async () => {
     if (rating === 0) {
-      Alert.alert('Error', 'Please select a rating');
+      Alert.alert(t('Error'), t('Please select a rating'));
       return;
     }
 
@@ -26,12 +27,12 @@ export default function RateWorkerScreen({ navigation, route }) {
       });
 
       Alert.alert(
-        '⭐ Shukriya!',
-        'Aapka review submit ho gaya!',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
+        t('⭐ Shukriya!'),
+        t('Aapka review submit ho gaya!'),
+        [{ text: t('OK'), onPress: () => navigation.goBack() }]
       );
     } catch (error) {
-      Alert.alert('Error', error.response?.data?.message || 'Failed to submit rating');
+      Alert.alert(t('Error'), error.response?.data?.message || 'Failed to submit rating');
     } finally {
       setLoading(false);
     }
@@ -45,10 +46,10 @@ export default function RateWorkerScreen({ navigation, route }) {
           style={styles.backBtn}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('← Back')}</Text>
         </TouchableOpacity>
 
-        <Text style={styles.title}>Rate Your Worker</Text>
+        <Text style={styles.title}>{t('Rate Your Worker')}</Text>
 
         {/* Worker Info */}
         <View style={styles.workerCard}>
@@ -64,7 +65,7 @@ export default function RateWorkerScreen({ navigation, route }) {
 
         {/* Star Rating */}
         <View style={styles.ratingContainer}>
-          <Text style={styles.ratingLabel}>Rating dein:</Text>
+          <Text style={styles.ratingLabel}>{t('Rating dein:')}</Text>
           <View style={styles.stars}>
             {[1, 2, 3, 4, 5].map((star) => (
               <TouchableOpacity
@@ -81,23 +82,23 @@ export default function RateWorkerScreen({ navigation, route }) {
             ))}
           </View>
           <Text style={styles.ratingText}>
-            {rating === 0 && 'Star select karein'}
-            {rating === 1 && '😞 Bahut Bura'}
-            {rating === 2 && '😐 Theek Nahi'}
-            {rating === 3 && '🙂 Theek Hai'}
-            {rating === 4 && '😊 Acha Tha'}
-            {rating === 5 && '🤩 Zabardast!'}
+            {rating === 0 && t('Star select karein')}
+            {rating === 1 && t('😞 Bahut Bura')}
+            {rating === 2 && t('😐 Theek Nahi')}
+            {rating === 3 && t('🙂 Theek Hai')}
+            {rating === 4 && t('😊 Acha Tha')}
+            {rating === 5 && t('🤩 Zabardast!')}
           </Text>
         </View>
 
         {/* Review */}
         <View style={styles.reviewContainer}>
           <Text style={styles.reviewLabel}>
-            Review likhein (Optional):
+            {t('Review likhein (Optional):')}
           </Text>
           <TextInput
             style={styles.reviewInput}
-            placeholder="Worker ke baare mein kuch likhein..."
+            placeholder={t('Worker ke baare mein kuch likhein...')}
             value={review}
             onChangeText={setReview}
             multiline
@@ -114,7 +115,7 @@ export default function RateWorkerScreen({ navigation, route }) {
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.submitBtnText}>Submit Rating</Text>
+            <Text style={styles.submitBtnText}>{t('Submit Rating')}</Text>
           )}
         </TouchableOpacity>
 

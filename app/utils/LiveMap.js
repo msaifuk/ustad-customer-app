@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { LEAFLET_CSS, LEAFLET_JS } from './leafletSource';
+import { t } from './i18n';
 
 // Map tiles. The server can switch provider later (GET /api/map-config) without an app update.
 export const DEFAULT_TILES = {
@@ -80,7 +81,7 @@ export default function LiveMap({ home, worker, tiles = DEFAULT_TILES, height = 
       />
       {!worker ? (
         <View style={styles.overlay} pointerEvents="none">
-          <Text style={styles.overlayText}>Worker ki location ka intezar…</Text>
+          <Text style={styles.overlayText}>{t('Worker ki location ka intezar…')}</Text>
         </View>
       ) : null}
     </View>
@@ -90,8 +91,8 @@ export default function LiveMap({ home, worker, tiles = DEFAULT_TILES, height = 
 // "abhi", "1 min pehle", "5 min pehle"
 export function agoLabel(at, now = Date.now()) {
   const s = Math.max(0, Math.round((now - new Date(at).getTime()) / 1000));
-  if (s < 60) return 'abhi';
-  return `${Math.round(s / 60)} min pehle`;
+  if (s < 60) return t('abhi');
+  return t('{n} min pehle', { n: Math.round(s / 60) });
 }
 
 const styles = StyleSheet.create({

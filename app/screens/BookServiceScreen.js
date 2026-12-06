@@ -7,6 +7,7 @@ import {
 import * as Location from 'expo-location';
 import api from '../utils/api';
 import { availableDays, slotLabel, timeLabel } from '../utils/slots';
+import { t } from '../utils/i18n';
 
 export default function BookServiceScreen({ navigation, route }) {
   const { service } = route.params;
@@ -58,7 +59,7 @@ export default function BookServiceScreen({ navigation, route }) {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        if (!quiet) Alert.alert('Location off', 'Location ki ijazat nahi mili. Aap address likh kar bhi booking kar sakte hain, lekin location se qareeb ka worker jaldi milta hai.');
+        if (!quiet) Alert.alert(t('Location off'), t('Location ki ijazat nahi mili. Aap address likh kar bhi booking kar sakte hain, lekin location se qareeb ka worker jaldi milta hai.'));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -75,7 +76,7 @@ export default function BookServiceScreen({ navigation, route }) {
         if (guess) setAddress((current) => (current.trim() ? current : guess));
       } catch (_) { /* address lookup is optional */ }
     } catch (error) {
-      if (!quiet) Alert.alert('Error', 'Location nahi mil saki. GPS on karein ya address likh dein.');
+      if (!quiet) Alert.alert(t('Error'), t('Location nahi mil saki. GPS on karein ya address likh dein.'));
     } finally {
       setLocating(false);
     }
@@ -83,12 +84,12 @@ export default function BookServiceScreen({ navigation, route }) {
 
   const handleBooking = async () => {
     if (address.trim().length < 5) {
-      Alert.alert('Error', 'Please enter your full address');
+      Alert.alert(t('Error'), t('Please enter your full address'));
       return;
     }
 
     if (later && !slot) {
-      Alert.alert('Time chunein', 'Din aur waqt chunein, ya "Abhi" chunein.');
+      Alert.alert(t('Time chunein'), t('Din aur waqt chunein, ya "Abhi" chunein.'));
       return;
     }
 
@@ -110,19 +111,19 @@ export default function BookServiceScreen({ navigation, route }) {
       if (!worker) {
         // Booked for later: a worker is assigned about an hour before.
         Alert.alert(
-          '📅 Booking ho gayi!',
-          `${slotLabel(slot)} ke liye booking ho gayi.\nTaqreeban 1 ghanta pehle worker assign hoga aur aapko notification milegi.`,
-          [{ text: 'OK', onPress: () => navigation.navigate('MyBookings') }]
+          t('📅 Booking ho gayi!'),
+          t('{v1} ke liye booking ho gayi.\nTaqreeban 1 ghanta pehle worker assign hoga aur aapko notification milegi.', { v1: slotLabel(slot) }),
+          [{ text: t('OK'), onPress: () => navigation.navigate('MyBookings') }]
         );
         return;
       }
 
       Alert.alert(
-        '🎉 Booking Confirmed!',
-        `Worker: ${worker.name}\nTrade: ${worker.trade}\nLevel: ${worker.level}\nRating: ⭐ ${worker.rating || 'New'}\n\nWo jald hi aapke paas pohunchenge!`,
+        t('🎉 Booking Confirmed!'),
+        t('Worker: {name}\nTrade: {trade}\nLevel: {level}\nRating: ⭐ {v1}\n\nWo jald hi aapke paas pohunchenge!', { name: worker.name, trade: t(worker.trade), level: worker.level, v1: worker.rating || t('New') }),
         [
           {
-            text: 'OK',
+            text: t('OK'),
             onPress: () => navigation.navigate('MyBookings')
           }
         ]
@@ -134,21 +135,21 @@ export default function BookServiceScreen({ navigation, route }) {
       if (data?.code === 'NO_WORKER_AVAILABLE') {
         // Nothing was booked - the server found no free worker for this trade.
         Alert.alert(
-          'No worker available right now',
+          t('No worker available right now'),
           later
             ? data.message
-            : `${data.message}\n\nAbhi koi ${service.category} free nahi hai. "Baad mein" chun kar kisi aur waqt ki booking kar sakte hain.`,
+            : `${data.message}\n\n${t('Abhi koi {category} free nahi hai. "Baad mein" chun kar kisi aur waqt ki booking kar sakte hain.', { category: t(service.category) })}`,
           later
-            ? [{ text: 'OK' }]
-            : [{ text: 'Baad mein book karein', onPress: chooseLater }, { text: 'OK' }]
+            ? [{ text: t('OK') }]
+            : [{ text: t('Baad mein book karein'), onPress: chooseLater }, { text: t('OK') }]
         );
       } else if (data?.code === 'OUTSIDE_SERVICE_AREA') {
         setOutside(data.message);
-        Alert.alert('Service area se bahar', data.message);
+        Alert.alert(t('Service area se bahar'), data.message);
       } else if (error.response?.status === 401) {
-        Alert.alert('Session expired', 'Please log out and log in again.');
+        Alert.alert(t('Session expired'), t('Please log out and log in again.'));
       } else {
-        Alert.alert('Error', data?.message || 'Booking failed. Check your internet and try again.');
+        Alert.alert(t('Error'), data?.message || 'Booking failed. Check your internet and try again.');
       }
     }
   };
@@ -165,28 +166,28 @@ export default function BookServiceScreen({ navigation, route }) {
           style={styles.backBtn}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('← Back')}</Text>
         </TouchableOpacity>
 
         {/* Service Details */}
         <View style={styles.serviceCard}>
-          <Text style={styles.serviceCategory}>{service.category}</Text>
+          <Text style={styles.serviceCategory}>{t(service.category)}</Text>
           <Text style={styles.serviceName}>{service.name}</Text>
           <Text style={styles.serviceDesc}>{service.description}</Text>
           <View style={styles.serviceFooter}>
-            <Text style={styles.servicePrice}>PKR {service.fixed_price}</Text>
-            <Text style={styles.serviceDuration}>⏱ {service.duration_minutes} min</Text>
+            <Text style={styles.servicePrice}>{t('PKR')}{' '}{service.fixed_price}</Text>
+            <Text style={styles.serviceDuration}>⏱ {t('{n} min', { n: service.duration_minutes })}</Text>
           </View>
         </View>
 
         {/* Booking Form */}
         <View style={styles.form}>
-          <Text style={styles.formTitle}>Booking Details</Text>
+          <Text style={styles.formTitle}>{t('Booking Details')}</Text>
 
-          <Text style={styles.label}>Your Address</Text>
+          <Text style={styles.label}>{t('Your Address')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="Ghar ka pura address likhein..."
+            placeholder={t('Ghar ka pura address likhein...')}
             value={address}
             onChangeText={setAddress}
             multiline
@@ -203,12 +204,12 @@ export default function BookServiceScreen({ navigation, route }) {
               <ActivityIndicator color="#6353f7" />
             ) : (
               <Text style={[styles.locationBtnText, coords && styles.locationBtnTextDone]}>
-                {coords ? '✅ Location shared — qareeb ka worker milega' : '📍 Meri current location use karein'}
+                {coords ? t('✅ Location shared — qareeb ka worker milega') : t('📍 Meri current location use karein')}
               </Text>
             )}
           </TouchableOpacity>
           {!coords && !locating ? (
-            <Text style={styles.locationHint}>Location dene se aapke sab se qareeb wala worker aata hai.</Text>
+            <Text style={styles.locationHint}>{t('Location dene se aapke sab se qareeb wala worker aata hai.')}</Text>
           ) : null}
           {outside ? (
             <View style={styles.outsideBox}>
@@ -216,19 +217,19 @@ export default function BookServiceScreen({ navigation, route }) {
             </View>
           ) : null}
 
-          <Text style={styles.label}>Kab chahiye?</Text>
+          <Text style={styles.label}>{t('Kab chahiye?')}</Text>
           <View style={styles.whenRow}>
             <TouchableOpacity
               style={[styles.whenBtn, !later && styles.whenBtnOn]}
               onPress={() => { setLater(false); setSlot(null); }}
             >
-              <Text style={[styles.whenText, !later && styles.whenTextOn]}>⚡ Abhi</Text>
+              <Text style={[styles.whenText, !later && styles.whenTextOn]}>{t('⚡ Abhi')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.whenBtn, later && styles.whenBtnOn]}
               onPress={chooseLater}
             >
-              <Text style={[styles.whenText, later && styles.whenTextOn]}>📅 Baad mein</Text>
+              <Text style={[styles.whenText, later && styles.whenTextOn]}>{t('📅 Baad mein')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -246,11 +247,11 @@ export default function BookServiceScreen({ navigation, route }) {
                 ))}
               </ScrollView>
               <View style={styles.slotGrid}>
-                {currentDay.slots.map((t) => {
-                  const on = slot && slot.getTime() === t.getTime();
+                {currentDay.slots.map((slotTime) => {
+                  const on = slot && sloslotTime.getTime() === slotTime.getTime();
                   return (
-                    <TouchableOpacity key={t.getTime()} style={[styles.slot, on && styles.chipOn]} onPress={() => setSlot(t)}>
-                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{timeLabel(t)}</Text>
+                    <TouchableOpacity key={slotTime.getTime()} style={[styles.slot, on && styles.chipOn]} onPress={() => setSlot(slotTime)}>
+                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{timeLabel(slotTime)}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -259,10 +260,10 @@ export default function BookServiceScreen({ navigation, route }) {
             </View>
           )}
 
-          <Text style={styles.label}>Additional Notes (Optional)</Text>
+          <Text style={styles.label}>{t('Additional Notes (Optional)')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="Koi khas baat batana chahte hain? Likhein..."
+            placeholder={t('Koi khas baat batana chahte hain? Likhein...')}
             value={notes}
             onChangeText={setNotes}
             multiline
@@ -272,21 +273,21 @@ export default function BookServiceScreen({ navigation, route }) {
 
           {/* Price Summary */}
           <View style={styles.priceSummary}>
-            <Text style={styles.priceSummaryTitle}>Price Summary</Text>
+            <Text style={styles.priceSummaryTitle}>{t('Price Summary')}</Text>
             <View style={styles.priceRow}>
-              <Text style={styles.priceLabel}>Service Fee</Text>
-              <Text style={styles.priceValue}>PKR {service.fixed_price}</Text>
+              <Text style={styles.priceLabel}>{t('Service Fee')}</Text>
+              <Text style={styles.priceValue}>{t('PKR')}{' '}{service.fixed_price}</Text>
             </View>
             <View style={styles.priceRow}>
-              <Text style={styles.priceLabel}>Platform Fee</Text>
-              <Text style={styles.priceValue}>PKR 0</Text>
+              <Text style={styles.priceLabel}>{t('Platform Fee')}</Text>
+              <Text style={styles.priceValue}>{t('PKR 0')}</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.priceRow}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>PKR {service.fixed_price}</Text>
+              <Text style={styles.totalLabel}>{t('Total')}</Text>
+              <Text style={styles.totalValue}>{t('PKR')}{' '}{service.fixed_price}</Text>
             </View>
-            <Text style={styles.cashNote}>💵 Cash payment on completion</Text>
+            <Text style={styles.cashNote}>{t('💵 Cash payment on completion')}</Text>
           </View>
 
           <TouchableOpacity
@@ -297,7 +298,7 @@ export default function BookServiceScreen({ navigation, route }) {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.bookBtnText}>Confirm Booking</Text>
+              <Text style={styles.bookBtnText}>{t('Confirm Booking')}</Text>
             )}
           </TouchableOpacity>
         </View>

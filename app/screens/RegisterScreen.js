@@ -4,6 +4,7 @@ import {
   StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { t } from '../utils/i18n';
 
 const SITE = 'https://ustad-backend-production-eba9.up.railway.app';
 
@@ -17,22 +18,22 @@ export default function RegisterScreen({ navigation }) {
 
   const handleRegister = async () => {
     if (!name || !phone || !password || !confirmPassword) {
-      Alert.alert('Error', 'Please fill all fields');
+      Alert.alert(t('Error'), t('Please fill all fields'));
       return;
     }
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      Alert.alert(t('Error'), t('Passwords do not match'));
       return;
     }
     if (phone.length < 11) {
-      Alert.alert('Error', 'Please enter a valid phone number');
+      Alert.alert(t('Error'), t('Please enter a valid phone number'));
       return;
     }
     setLoading(true);
     const result = await register(name, phone, password);
     setLoading(false);
     if (!result.success) {
-      Alert.alert('Error', result.message);
+      Alert.alert(t('Error'), result.message);
     }
   };
 
@@ -44,16 +45,16 @@ export default function RegisterScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.inner}>
 
         <View style={styles.header}>
-          <Text style={styles.logo}>اُستاد</Text>
-          <Text style={styles.tagline}>Pakistan ka sabse bharosa mand platform</Text>
+          <Text style={styles.logo}>{t('اُستاد')}</Text>
+          <Text style={styles.tagline}>{t('Pakistan ka sabse bharosa mand platform')}</Text>
         </View>
 
         <View style={styles.form}>
-          <Text style={styles.title}>Register</Text>
+          <Text style={styles.title}>{t('Register')}</Text>
 
           <TextInput
             style={styles.input}
-            placeholder="Full Name"
+            placeholder={t('Full Name')}
             value={name}
             onChangeText={setName}
             placeholderTextColor="#999"
@@ -61,7 +62,7 @@ export default function RegisterScreen({ navigation }) {
 
           <TextInput
             style={styles.input}
-            placeholder="Phone Number (03XXXXXXXXX)"
+            placeholder={t('Phone Number (03XXXXXXXXX)')}
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
@@ -70,7 +71,7 @@ export default function RegisterScreen({ navigation }) {
 
           <TextInput
             style={styles.input}
-            placeholder="Password"
+            placeholder={t('Password')}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -79,7 +80,7 @@ export default function RegisterScreen({ navigation }) {
 
           <TextInput
             style={styles.input}
-            placeholder="Confirm Password"
+            placeholder={t('Confirm Password')}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
@@ -94,17 +95,17 @@ export default function RegisterScreen({ navigation }) {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.buttonText}>Register</Text>
+              <Text style={styles.buttonText}>{t('Register')}</Text>
             )}
           </TouchableOpacity>
 
           {/* Required for the app stores: link to the public policy pages */}
           <Text style={styles.legalText}>
-            Register kar ke aap Ustad ki{' '}
-            <Text style={styles.legalLink} onPress={() => Linking.openURL(`${SITE}/terms`)}>Terms</Text>
-            {' '}aur{' '}
-            <Text style={styles.legalLink} onPress={() => Linking.openURL(`${SITE}/privacy`)}>Privacy Policy</Text>
-            {' '}se ittefaq karte hain.
+            {t('Register kar ke aap Ustad ki')}{' '}
+            <Text style={styles.legalLink} onPress={() => Linking.openURL(`${SITE}/terms`)}>{t('Terms')}</Text>
+            {' '}{t('aur')}{' '}
+            <Text style={styles.legalLink} onPress={() => Linking.openURL(`${SITE}/privacy`)}>{t('Privacy Policy')}</Text>
+            {' '}{t('se ittefaq karte hain.')}
           </Text>
 
           <TouchableOpacity
@@ -112,7 +113,7 @@ export default function RegisterScreen({ navigation }) {
             onPress={() => navigation.navigate('Login')}
           >
             <Text style={styles.linkText}>
-              Account hai? <Text style={styles.linkBold}>Login karein</Text>
+              {t('Account hai?')}{' '}<Text style={styles.linkBold}>{t('Login karein')}</Text>
             </Text>
           </TouchableOpacity>
         </View>

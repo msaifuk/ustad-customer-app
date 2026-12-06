@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Time slots for "book for later". Pakistan time (UTC+5, no daylight saving).
 // Matches the server rules: 8:00 AM to 8:00 PM, every 30 minutes, 1 hour to 7 days ahead.
 const PK = 5 * 3600000;
@@ -17,9 +18,9 @@ export function dayLabel(date, now = new Date()) {
   const pk = new Date(new Date(date).getTime() + PK);
   const today = Math.floor((now.getTime() + PK) / DAY);
   const that = Math.floor(pk.getTime() / DAY);
-  if (that === today) return 'Aaj';
-  if (that === today + 1) return 'Kal';
-  return `${DAYS[pk.getUTCDay()]} ${pk.getUTCDate()} ${MONTHS[pk.getUTCMonth()]}`;
+  if (that === today) return t('Aaj');
+  if (that === today + 1) return t('Kal');
+  return `${t(DAYS[pk.getUTCDay()])} ${pk.getUTCDate()} ${t(MONTHS[pk.getUTCMonth()])}`;
 }
 
 // "Kal, 3:30 PM"

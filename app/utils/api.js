@@ -1,5 +1,6 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLang } from './i18n';
 
 export const BASE_URL = 'https://ustad-backend-production-eba9.up.railway.app/api';
 
@@ -14,6 +15,8 @@ api.interceptors.request.use(async (config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  // Server messages and push notifications in the user's language.
+  config.headers['X-Lang'] = getLang();
   return config;
 });
 

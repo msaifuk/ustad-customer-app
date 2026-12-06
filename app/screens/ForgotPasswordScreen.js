@@ -4,6 +4,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import api from '../utils/api';
+import { t } from '../utils/i18n';
 
 // Password reset with a 6-digit code that Ustad support gives the user
 // after checking who they are (there is no SMS service yet).
@@ -18,19 +19,19 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   const handleReset = async () => {
     if (!phone.trim() || !code.trim() || !password) {
-      Alert.alert('Error', 'Please fill all fields');
+      Alert.alert(t('Error'), t('Please fill all fields'));
       return;
     }
     if (!/^\d{6}$/.test(code.trim())) {
-      Alert.alert('Error', 'Code 6 numbers ka hota hai');
+      Alert.alert(t('Error'), t('Code 6 numbers ka hota hai'));
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Error', 'Password kam az kam 6 characters ka ho');
+      Alert.alert(t('Error'), t('Password kam az kam 6 characters ka ho'));
       return;
     }
     if (password !== confirm) {
-      Alert.alert('Error', 'Dono passwords ek jaise nahi hain');
+      Alert.alert(t('Error'), t('Dono passwords ek jaise nahi hain'));
       return;
     }
     setLoading(true);
@@ -38,11 +39,11 @@ export default function ForgotPasswordScreen({ navigation }) {
       await api.post('/auth/reset-password', {
         role: ROLE, phone: phone.trim(), code: code.trim(), new_password: password,
       });
-      Alert.alert('✅ Password badal gaya', 'Ab naye password se login karein.', [
-        { text: 'OK', onPress: () => navigation.navigate('Login') },
+      Alert.alert(t('✅ Password badal gaya'), t('Ab naye password se login karein.'), [
+        { text: t('OK'), onPress: () => navigation.navigate('Login') },
       ]);
     } catch (error) {
-      Alert.alert('Error', error.response?.data?.message || 'Could not reset password. Try again.');
+      Alert.alert(t('Error'), error.response?.data?.message || 'Could not reset password. Try again.');
     } finally {
       setLoading(false);
     }
@@ -52,29 +53,29 @@ export default function ForgotPasswordScreen({ navigation }) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-          <Text style={styles.backText}>‹ Back</Text>
+          <Text style={styles.backText}>{t('‹ Back')}</Text>
         </TouchableOpacity>
 
         <View style={styles.form}>
-          <Text style={styles.title}>Password bhool gaye?</Text>
+          <Text style={styles.title}>{t('Password bhool gaye?')}</Text>
           <View style={styles.steps}>
-            <Text style={styles.stepText}>1. Ustad support ko call karein.</Text>
-            <Text style={styles.stepText}>2. Woh aapki pehchan check kar ke 6 numbers ka code denge.</Text>
-            <Text style={styles.stepText}>3. Code aur naya password neeche likhein. Code 30 minute chalta hai.</Text>
+            <Text style={styles.stepText}>{t('1. Ustad support ko call karein.')}</Text>
+            <Text style={styles.stepText}>{t('2. Woh aapki pehchan check kar ke 6 numbers ka code denge.')}</Text>
+            <Text style={styles.stepText}>{t('3. Code aur naya password neeche likhein. Code 30 minute chalta hai.')}</Text>
           </View>
 
-          <TextInput style={styles.input} placeholder="Phone Number (03XXXXXXXXX)" value={phone}
+          <TextInput style={styles.input} placeholder={t('Phone Number (03XXXXXXXXX)')} value={phone}
             onChangeText={setPhone} keyboardType="phone-pad" placeholderTextColor="#999" />
-          <TextInput style={styles.input} placeholder="6-digit code" value={code}
-            onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+          <TextInput style={styles.input} placeholder={t('6-digit code')} value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
             keyboardType="number-pad" placeholderTextColor="#999" />
-          <TextInput style={styles.input} placeholder="Naya password" value={password}
+          <TextInput style={styles.input} placeholder={t('Naya password')} value={password}
             onChangeText={setPassword} secureTextEntry placeholderTextColor="#999" />
-          <TextInput style={styles.input} placeholder="Naya password dobara" value={confirm}
+          <TextInput style={styles.input} placeholder={t('Naya password dobara')} value={confirm}
             onChangeText={setConfirm} secureTextEntry placeholderTextColor="#999" />
 
           <TouchableOpacity style={styles.button} onPress={handleReset} disabled={loading}>
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Password badlein</Text>}
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t('Password badlein')}</Text>}
           </TouchableOpacity>
         </View>
       </ScrollView>

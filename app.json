@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ustad",
     "slug": "ustadpk",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "customerapp",
@@ -57,7 +57,8 @@
       "router": {},
       "eas": {
         "projectId": "4f3e6f96-eaad-47a2-9f2f-bb36cf92aacd"
-      }
+      },
+      "supportsRTL": true
     },
     "owner": "ustadpk",
     "runtimeVersion": {

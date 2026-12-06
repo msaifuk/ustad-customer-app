@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import api from '../utils/api';
 import { slotLabel } from '../utils/slots';
+import { t } from '../utils/i18n';
 
 const STATUS_COLORS = {
   scheduled: '#6353f7',
@@ -58,19 +59,19 @@ export default function MyBookingsScreen({ navigation }) {
 
   const cancelBooking = (booking) => {
     Alert.alert(
-      'Cancel booking?',
-      'Kya aap yeh booking cancel karna chahte hain?',
+      t('Cancel booking?'),
+      t('Kya aap yeh booking cancel karna chahte hain?'),
       [
-        { text: 'No', style: 'cancel' },
+        { text: t('No'), style: 'cancel' },
         {
-          text: 'Yes, cancel',
+          text: t('Yes, cancel'),
           style: 'destructive',
           onPress: async () => {
             try {
               await api.put(`/bookings/${booking.id}/cancel`, { reason: 'Cancelled by customer' });
               fetchBookings();
             } catch (error) {
-              Alert.alert('Error', error.response?.data?.message || 'Could not cancel the booking');
+              Alert.alert(t('Error'), error.response?.data?.message || 'Could not cancel the booking');
             }
           },
         },
@@ -95,23 +96,23 @@ export default function MyBookingsScreen({ navigation }) {
     >
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('← Back')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>My Bookings</Text>
+        <Text style={styles.title}>{t('My Bookings')}</Text>
       </View>
 
       {bookings.length === 0 ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>📋</Text>
-          <Text style={styles.emptyTitle}>Koi booking nahi hai</Text>
+          <Text style={styles.emptyTitle}>{t('Koi booking nahi hai')}</Text>
           <Text style={styles.emptySubtitle}>
-            Abhi pehli booking karein!
+            {t('Abhi pehli booking karein!')}
           </Text>
           <TouchableOpacity
             style={styles.bookNowBtn}
             onPress={() => navigation.navigate('Home')}
           >
-            <Text style={styles.bookNowText}>Services Dekhein</Text>
+            <Text style={styles.bookNowText}>{t('Services Dekhein')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -126,7 +127,7 @@ export default function MyBookingsScreen({ navigation }) {
 
               <View style={styles.bookingHeader}>
                 <Text style={styles.serviceName}>
-                  {booking.service_name || 'Service'}
+                  {booking.service_name || t('Service')}
                 </Text>
                 <View style={[
                   styles.statusBadge,
@@ -136,7 +137,7 @@ export default function MyBookingsScreen({ navigation }) {
                     styles.statusText,
                     { color: STATUS_COLORS[booking.status] }
                   ]}>
-                    {STATUS_LABELS[booking.status]}
+                    {t(STATUS_LABELS[booking.status])}
                   </Text>
                 </View>
               </View>
@@ -148,18 +149,18 @@ export default function MyBookingsScreen({ navigation }) {
                 {booking.worker_name && (
                   <Text style={styles.detailText}>
                     👷 {booking.worker_name} — {booking.worker_level}
-                    {'  '}⭐ {Number(booking.worker_rating) > 0 ? Number(booking.worker_rating).toFixed(1) : 'New'}
-                    {booking.worker_jobs != null ? `  ·  ${booking.worker_jobs} jobs` : ''}
+                    {'  '}⭐ {Number(booking.worker_rating) > 0 ? Number(booking.worker_rating).toFixed(1) : t('New')}
+                    {booking.worker_jobs != null ? t('  ·  {worker_jobs} jobs', { worker_jobs: booking.worker_jobs }) : ''}
                   </Text>
                 )}
                 {booking.unread_messages > 0 ? (
-                  <Text style={styles.unreadText}>💬 {booking.unread_messages} naya message</Text>
+                  <Text style={styles.unreadText}>{t('💬 {n} naya message', { n: booking.unread_messages })}</Text>
                 ) : null}
                 {booking.worker_distance_km != null ? (
-                  <Text style={styles.distanceText}>📏 Worker {booking.worker_distance_km} km door hai</Text>
+                  <Text style={styles.distanceText}>{t('📏 Worker {km} km door hai', { km: booking.worker_distance_km })}</Text>
                 ) : null}
                 <Text style={styles.detailText}>
-                  💰 PKR {booking.amount}
+                  {t('💰 PKR')}{' '}{booking.amount}
                 </Text>
                 {booking.scheduled_for ? (
                   <Text style={styles.scheduledText}>📅 {slotLabel(booking.scheduled_for)}</Text>
@@ -169,7 +170,7 @@ export default function MyBookingsScreen({ navigation }) {
                   </Text>
                 )}
                 {booking.status === 'scheduled' && (
-                  <Text style={styles.detailText}>Worker taqreeban 1 ghanta pehle assign hoga.</Text>
+                  <Text style={styles.detailText}>{t('Worker taqreeban 1 ghanta pehle assign hoga.')}</Text>
                 )}
               </View>
 
@@ -178,9 +179,9 @@ export default function MyBookingsScreen({ navigation }) {
                 <TouchableOpacity
                   style={styles.callBtn}
                   onPress={() => Linking.openURL(`tel:${booking.worker_phone}`)
-                    .catch(() => Alert.alert('Error', 'Could not open the phone dialer'))}
+                    .catch(() => Alert.alert(t('Error'), t('Could not open the phone dialer')))}
                 >
-                  <Text style={styles.callBtnText}>📞 Call {booking.worker_name}</Text>
+                  <Text style={styles.callBtnText}>{t('📞 Call')}{' '}{booking.worker_name}</Text>
                 </TouchableOpacity>
               ) : null}
 
@@ -193,12 +194,12 @@ export default function MyBookingsScreen({ navigation }) {
                   style={styles.cancelBtn}
                   onPress={() => cancelBooking(booking)}
                 >
-                  <Text style={styles.cancelBtnText}>Cancel Booking</Text>
+                  <Text style={styles.cancelBtnText}>{t('Cancel Booking')}</Text>
                 </TouchableOpacity>
               )}
 
               {booking.status === 'completed' && booking.rated && (
-                <Text style={styles.ratedText}>⭐ Aap rating de chuke hain. Shukriya!</Text>
+                <Text style={styles.ratedText}>{t('⭐ Aap rating de chuke hain. Shukriya!')}</Text>
               )}
 
               {booking.status === 'completed' && !booking.rated && (
@@ -206,11 +207,11 @@ export default function MyBookingsScreen({ navigation }) {
                   style={styles.rateBtn}
                   onPress={() => navigation.navigate('RateWorker', { booking })}
                 >
-                  <Text style={styles.rateBtnText}>⭐ Rate Worker</Text>
+                  <Text style={styles.rateBtnText}>{t('⭐ Rate Worker')}</Text>
                 </TouchableOpacity>
               )}
 
-              <Text style={styles.detailsLink}>Tafseel dekhein ›</Text>
+              <Text style={styles.detailsLink}>{t('Tafseel dekhein ›')}</Text>
             </TouchableOpacity>
           ))}
         </View>

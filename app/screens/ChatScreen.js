@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import api from '../utils/api';
 import { timeLabel } from '../utils/slots';
+import { t } from '../utils/i18n';
 
 // Colours and quick replies differ between the two apps; the rest is the same file.
 const THEME = {
@@ -75,15 +76,15 @@ export default function ChatScreen({ navigation, route }) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('← Back')}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>{other || 'Chat'}</Text>
-          <Text style={styles.sub}>Booking #{id}</Text>
+          <Text style={styles.title} numberOfLines={1}>{other || t('Chat')}</Text>
+          <Text style={styles.sub}>{t('Booking #')}{id}</Text>
         </View>
       </View>
 
-      {offline ? <Text style={styles.offline}>Internet ka masla — dobara koshish ho rahi hai…</Text> : null}
+      {offline ? <Text style={styles.offline}>{t('Internet ka masla — dobara koshish ho rahi hai…')}</Text> : null}
 
       <ScrollView
         ref={scroll}
@@ -94,7 +95,7 @@ export default function ChatScreen({ navigation, route }) {
         {loading ? <ActivityIndicator color={THEME.mine} style={{ marginTop: 40 }} /> : null}
         {!loading && all.length === 0 ? (
           <Text style={styles.empty}>
-            Abhi koi message nahi.{'\n'}Yahan aap job ke baare mein baat kar sakte hain.
+            {t('Abhi koi message nahi.')}{'\n'}{t('Yahan aap job ke baare mein baat kar sakte hain.')}
           </Text>
         ) : null}
         {all.map((m) => (
@@ -102,12 +103,12 @@ export default function ChatScreen({ navigation, route }) {
             <View style={[styles.bubble, m.mine ? styles.mine : styles.theirs, m.failed && styles.failed]}>
               <Text style={[styles.body, { color: m.mine ? THEME.mineText : THEME.theirsText }]}>{m.body}</Text>
               <Text style={[styles.meta, { color: m.mine ? 'rgba(255,255,255,0.75)' : '#999' }]}>
-                {m.pending ? (m.failed ? 'Nahi gaya' : 'Bhej rahe hain…') : `${timeLabel(m.at)}${m.mine ? (m.read ? '  ✓✓' : '  ✓') : ''}`}
+                {m.pending ? (m.failed ? t('Nahi gaya') : t('Bhej rahe hain…')) : `${timeLabel(m.at)}${m.mine ? (m.read ? '  ✓✓' : '  ✓') : ''}`}
               </Text>
             </View>
             {m.failed ? (
               <TouchableOpacity onPress={() => send(m.body, m.tmp)}>
-                <Text style={styles.retry}>{m.error && !/khatam/.test(m.error) ? m.error : 'Dobara bhejein ↻'}</Text>
+                <Text style={styles.retry}>{m.error && !/khatam/.test(m.error) ? m.error : t('Dobara bhejein ↻')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -118,8 +119,8 @@ export default function ChatScreen({ navigation, route }) {
         <View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow} keyboardShouldPersistTaps="handled">
             {QUICK.map((q) => (
-              <TouchableOpacity key={q} style={styles.quick} onPress={() => send(q)}>
-                <Text style={styles.quickText}>{q}</Text>
+              <TouchableOpacity key={q} style={styles.quick} onPress={() => send(t(q))}>
+                <Text style={styles.quickText}>{t(q)}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -128,18 +129,18 @@ export default function ChatScreen({ navigation, route }) {
               style={styles.input}
               value={text}
               onChangeText={setText}
-              placeholder="Message likhein…"
+              placeholder={t('Message likhein…')}
               placeholderTextColor="#999"
               multiline
               maxLength={1000}
             />
             <TouchableOpacity style={[styles.sendBtn, !text.trim() && { opacity: 0.4 }]} onPress={() => send()} disabled={!text.trim()}>
-              <Text style={styles.sendText}>Bhejein</Text>
+              <Text style={styles.sendText}>{t('Bhejein')}</Text>
             </TouchableOpacity>
           </View>
         </View>
       ) : (
-        <Text style={styles.closed}>Yeh job khatam ho chuki hai — chat sirf parhne ke liye hai.</Text>
+        <Text style={styles.closed}>{t('Yeh job khatam ho chuki hai — chat sirf parhne ke liye hai.')}</Text>
       )}
     </KeyboardAvoidingView>
   );

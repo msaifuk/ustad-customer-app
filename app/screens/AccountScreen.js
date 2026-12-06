@@ -5,6 +5,8 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
+import { t } from '../utils/i18n';
+import LanguagePicker from '../utils/LanguagePicker';
 
 const SITE = 'https://ustad-backend-production-eba9.up.railway.app';
 
@@ -23,38 +25,38 @@ export default function AccountScreen({ navigation }) {
   }, []);
 
   const changePassword = async () => {
-    if (!current || !next) { Alert.alert('Error', 'Purana aur naya password likhein'); return; }
-    if (next.length < 6) { Alert.alert('Error', 'Naya password kam az kam 6 characters ka ho'); return; }
-    if (next !== confirm) { Alert.alert('Error', 'Dono naye passwords ek jaise nahi hain'); return; }
+    if (!current || !next) { Alert.alert(t('Error'), t('Purana aur naya password likhein')); return; }
+    if (next.length < 6) { Alert.alert(t('Error'), t('Naya password kam az kam 6 characters ka ho')); return; }
+    if (next !== confirm) { Alert.alert(t('Error'), t('Dono naye passwords ek jaise nahi hain')); return; }
     setSaving(true);
     try {
       await api.put('/auth/change-password', { current_password: current, new_password: next });
       setCurrent(''); setNext(''); setConfirm('');
-      Alert.alert('✅ Password badal gaya', 'Agli dafa naye password se login karein.');
+      Alert.alert(t('✅ Password badal gaya'), t('Agli dafa naye password se login karein.'));
     } catch (error) {
-      Alert.alert('Error', error.response?.data?.message || 'Password change nahi ho saka. Dobara koshish karein.');
+      Alert.alert(t('Error'), error.response?.data?.message || 'Password change nahi ho saka. Dobara koshish karein.');
     } finally {
       setSaving(false);
     }
   };
 
   const confirmLogout = () => {
-    Alert.alert('Logout', 'Kya aap logout karna chahte hain?', [
-      { text: 'Nahi', style: 'cancel' },
-      { text: 'Logout', style: 'destructive', onPress: () => auth.logout() },
+    Alert.alert(t('Logout'), t('Kya aap logout karna chahte hain?'), [
+      { text: t('Nahi'), style: 'cancel' },
+      { text: t('Logout'), style: 'destructive', onPress: () => auth.logout() },
     ]);
   };
 
-  const open = (url) => Linking.openURL(url).catch(() => Alert.alert('Error', 'Could not open this link'));
+  const open = (url) => Linking.openURL(url).catch(() => Alert.alert(t('Error'), t('Could not open this link')));
   const waNumber = support?.phone ? support.phone.replace(/\D/g, '').replace(/^0/, '92') : null;
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backText}>‹ Back</Text>
+          <Text style={styles.backText}>{t('‹ Back')}</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Account</Text>
+        <Text style={styles.headerTitle}>{t('Account')}</Text>
         <View style={styles.backBtn} />
       </View>
 
@@ -65,20 +67,25 @@ export default function AccountScreen({ navigation }) {
           {me.trade ? <Text style={styles.detail}>🔧 {me.trade}{me.level ? ` · ${me.level}` : ''}</Text> : null}
         </View>
 
-        <Text style={styles.sectionTitle}>🔒 Password badlein</Text>
+        <Text style={styles.sectionTitle}>{t('🌐 Zubaan (Language)')}</Text>
         <View style={styles.card}>
-          <TextInput style={styles.input} placeholder="Purana password" value={current}
+          <LanguagePicker />
+        </View>
+
+        <Text style={styles.sectionTitle}>{t('🔒 Password badlein')}</Text>
+        <View style={styles.card}>
+          <TextInput style={styles.input} placeholder={t('Purana password')} value={current}
             onChangeText={setCurrent} secureTextEntry placeholderTextColor="#999" />
-          <TextInput style={styles.input} placeholder="Naya password" value={next}
+          <TextInput style={styles.input} placeholder={t('Naya password')} value={next}
             onChangeText={setNext} secureTextEntry placeholderTextColor="#999" />
-          <TextInput style={styles.input} placeholder="Naya password dobara" value={confirm}
+          <TextInput style={styles.input} placeholder={t('Naya password dobara')} value={confirm}
             onChangeText={setConfirm} secureTextEntry placeholderTextColor="#999" />
           <TouchableOpacity style={styles.primaryBtn} onPress={changePassword} disabled={saving}>
-            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Password save karein</Text>}
+            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{t('Password save karein')}</Text>}
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.sectionTitle}>💬 Madad (Support)</Text>
+        <Text style={styles.sectionTitle}>{t('💬 Madad (Support)')}</Text>
         <View style={styles.card}>
           {support === null ? (
             <ActivityIndicator color="#6353f7" />
@@ -86,12 +93,12 @@ export default function AccountScreen({ navigation }) {
             <>
               {support.phone ? (
                 <TouchableOpacity style={styles.rowBtn} onPress={() => open(`tel:${support.phone}`)}>
-                  <Text style={styles.rowText}>📞 Call {support.phone}</Text>
+                  <Text style={styles.rowText}>{t('📞 Call')}{' '}{support.phone}</Text>
                 </TouchableOpacity>
               ) : null}
               {waNumber ? (
                 <TouchableOpacity style={styles.rowBtn} onPress={() => open(`https://wa.me/${waNumber}`)}>
-                  <Text style={styles.rowText}>💬 WhatsApp</Text>
+                  <Text style={styles.rowText}>{t('💬 WhatsApp')}</Text>
                 </TouchableOpacity>
               ) : null}
               {support.email ? (
@@ -101,18 +108,18 @@ export default function AccountScreen({ navigation }) {
               ) : null}
             </>
           ) : (
-            <Text style={styles.muted}>Support contact jald add hoga.</Text>
+            <Text style={styles.muted}>{t('Support contact jald add hoga.')}</Text>
           )}
           <TouchableOpacity style={styles.rowBtn} onPress={() => open(`${SITE}/terms`)}>
-            <Text style={styles.rowText}>📄 Terms of Service</Text>
+            <Text style={styles.rowText}>{t('📄 Terms of Service')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.rowBtn} onPress={() => open(`${SITE}/privacy`)}>
-            <Text style={styles.rowText}>🔐 Privacy Policy</Text>
+            <Text style={styles.rowText}>{t('🔐 Privacy Policy')}</Text>
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={confirmLogout}>
-          <Text style={styles.logoutText}>Logout</Text>
+          <Text style={styles.logoutText}>{t('Logout')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>
