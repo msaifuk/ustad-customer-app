@@ -94,6 +94,13 @@ export default function HomeScreen({ navigation }) {
         <Text style={styles.myBookingsText}>📋 My Bookings</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity
+        onPress={() => navigation.navigate('Account')}
+        style={styles.accountBtn}
+      >
+        <Text style={styles.accountText}>👤 Account, password aur madad</Text>
+      </TouchableOpacity>
+
       {/* Categories */}
       <Text style={styles.sectionTitle}>Services</Text>
 
@@ -157,6 +164,19 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  accountBtn: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+  },
+  accountText: {
+    color: '#555',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   errorBox: {
     backgroundColor: '#fff',
     marginHorizontal: 16,
