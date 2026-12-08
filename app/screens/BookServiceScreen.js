@@ -9,6 +9,9 @@ import api from '../utils/api';
 import { availableDays, slotLabel, timeLabel } from '../utils/slots';
 import { t } from '../utils/i18n';
 import PromoBox from '../utils/PromoBox';
+import PickMap from '../utils/PickMap';
+import { BASE_URL } from '../utils/api';
+import { CITIES } from '../utils/cities';
 
 export default function BookServiceScreen({ navigation, route }) {
   const { service } = route.params;
@@ -24,15 +27,45 @@ export default function BookServiceScreen({ navigation, route }) {
   const [slot, setSlot] = useState(null);
   const [promo, setPromo] = useState(null); // { code, discount } applied to this booking
   const [outside, setOutside] = useState(null); // message when the location is outside the service area
+  const [mapCenter, setMapCenter] = useState({ ...CITIES[0], seq: 0 }); // where the map should move to
+  const [nearby, setNearby] = useState(null); // { count, nearest_km, workers } around the pin
+  const [addressTyped, setAddressTyped] = useState(false); // customer typed the address themselves
+  const [mapTouch, setMapTouch] = useState(false); // stop the page scrolling while dragging the map
+  const moveTimer = React.useRef(null);
 
   // Is this location somewhere we work? Never blocks booking if the check itself fails.
+  // Is this point in one of our cities, and which free workers are near it?
   const checkArea = async (c) => {
     try {
-      const res = await api.get(`/service-area?latitude=${c.latitude}&longitude=${c.longitude}`);
+      const res = await api.get(`/bookings/nearby-workers?category=${encodeURIComponent(service.category)}&latitude=${c.latitude}&longitude=${c.longitude}`);
       setOutside(res.data.inside === false ? res.data.message : null);
+      setNearby(res.data.inside === false ? null : res.data);
     } catch (_) {
       setOutside(null);
+      setNearby(null);
     }
+  };
+
+  // Fill the address from the pin, unless the customer typed it.
+  const guessAddress = async (c) => {
+    if (addressTyped) return;
+    try {
+      const [place] = await Location.reverseGeocodeAsync(c);
+      const guess = place
+        ? [place.name, place.street, place.district, place.city].filter(Boolean)
+            .filter((v, i, a) => a.indexOf(v) === i).join(', ')
+        : '';
+      if (guess) setAddress(guess);
+    } catch (_) { /* address lookup is optional */ }
+  };
+
+  // The map stopped moving. The pin is the booking location only once the customer
+  // dragged the map (or GPS placed it) - never just the city centre the map opened on.
+  const onMapMove = (c, byUser = true) => {
+    if (!byUser) return;
+    setCoords(c);
+    clearTimeout(moveTimer.current);
+    moveTimer.current = setTimeout(() => { checkArea(c); guessAddress(c); }, 400);
   };
 
   // If the customer already allowed location before, fill it in straight away.
@@ -61,30 +94,26 @@ export default function BookServiceScreen({ navigation, route }) {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        if (!quiet) Alert.alert(t('Location off'), t('Location ki ijazat nahi mili. Aap address likh kar bhi booking kar sakte hain, lekin location se qareeb ka worker jaldi milta hai.'));
+        if (!quiet) Alert.alert(t('Location off'), t('Location ki ijazat nahi mili. Map ko khiska kar pin apne ghar par lagayein.'));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const c = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-      setCoords(c);
-      checkArea(c);
-      // Fill the address box only if it is still empty; the customer can edit it.
-      try {
-        const [place] = await Location.reverseGeocodeAsync(c);
-        const guess = place
-          ? [place.name, place.street, place.district, place.city].filter(Boolean)
-              .filter((v, i, a) => a.indexOf(v) === i).join(', ')
-          : '';
-        if (guess) setAddress((current) => (current.trim() ? current : guess));
-      } catch (_) { /* address lookup is optional */ }
+      // Move the map to the customer; the map then reports the pin position (onMapMove).
+      setMapCenter((m) => ({ ...c, zoom: 16, seq: m.seq + 1 }));
+      onMapMove(c);
     } catch (error) {
-      if (!quiet) Alert.alert(t('Error'), t('Location nahi mil saki. GPS on karein ya address likh dein.'));
+      if (!quiet) Alert.alert(t('Error'), t('Location nahi mil saki. GPS on karein ya map par pin lagayein.'));
     } finally {
       setLocating(false);
     }
   };
 
   const handleBooking = async () => {
+    if (!coords) {
+      Alert.alert(t('Location chunein'), t('Map par pin apne ghar par lagayein.'));
+      return;
+    }
     if (address.trim().length < 5) {
       Alert.alert(t('Error'), t('Please enter your full address'));
       return;
@@ -149,6 +178,8 @@ export default function BookServiceScreen({ navigation, route }) {
       } else if (data?.code === 'PROMO_INVALID') {
         setPromo(null);
         Alert.alert(t('Promo code'), data.message);
+      } else if (data?.code === 'LOCATION_REQUIRED') {
+        Alert.alert(t('Location chunein'), t('Map par pin apne ghar par lagayein.'));
       } else if (data?.code === 'OUTSIDE_SERVICE_AREA') {
         setOutside(data.message);
         Alert.alert(t('Service area se bahar'), data.message);
@@ -165,7 +196,7 @@ export default function BookServiceScreen({ navigation, route }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView contentContainerStyle={styles.inner}>
+      <ScrollView contentContainerStyle={styles.inner} scrollEnabled={!mapTouch}>
 
         {/* Header */}
         <TouchableOpacity
@@ -190,12 +221,49 @@ export default function BookServiceScreen({ navigation, route }) {
         <View style={styles.form}>
           <Text style={styles.formTitle}>{t('Booking Details')}</Text>
 
+          <Text style={styles.label}>{t('📍 Kahan chahiye?')}</Text>
+          <Text style={coords ? styles.locationHint : styles.pinNeeded}>
+            {coords ? t('Map ko khiska kar pin apne ghar par lagayein.') : t('👆 Map ko khiska kar pin apne ghar par lagayein, ya neeche "current location" dabayein.')}
+          </Text>
+          <View
+            onTouchStart={() => setMapTouch(true)}
+            onTouchEnd={() => setMapTouch(false)}
+            onTouchCancel={() => setMapTouch(false)}
+          >
+            <PickMap
+              center={mapCenter}
+              workers={nearby ? nearby.workers : []}
+              onMove={onMapMove}
+              baseUrl={String(BASE_URL).replace(/\/api\/?$/, '')}
+            />
+          </View>
+          {outside ? (
+            <View style={styles.soonBox}>
+              <Text style={styles.soonTitle}>{t('🚧 Jald aa raha hai — Coming Soon')}</Text>
+              <Text style={styles.outsideText}>{outside}</Text>
+            </View>
+          ) : nearby ? (
+            <Text style={nearby.count ? styles.nearbyOk : styles.nearbyNone}>
+              {nearby.count
+                ? t('🛠️ {count} {trade} aapke qareeb online · sab se qareeb {km} km', { count: nearby.count, trade: t(service.category), km: nearby.nearest_km })
+                : t('Abhi aapke qareeb koi {trade} free nahi. "Baad mein" chun kar booking kar sakte hain.', { trade: t(service.category) })}
+            </Text>
+          ) : null}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cityRow}>
+            {CITIES.map((c) => (
+              <TouchableOpacity key={c.name} style={styles.cityChip}
+                onPress={() => { setMapCenter((m) => ({ latitude: c.latitude, longitude: c.longitude, zoom: 13, seq: m.seq + 1 })); }}>
+                <Text style={styles.cityText}>{t(c.name)}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
           <Text style={styles.label}>{t('Your Address')}</Text>
           <TextInput
             style={styles.input}
             placeholder={t('Ghar ka pura address likhein...')}
             value={address}
-            onChangeText={setAddress}
+            onChangeText={(v) => { setAddress(v); setAddressTyped(true); }}
             multiline
             numberOfLines={3}
             placeholderTextColor="#999"
@@ -210,18 +278,10 @@ export default function BookServiceScreen({ navigation, route }) {
               <ActivityIndicator color="#6353f7" />
             ) : (
               <Text style={[styles.locationBtnText, coords && styles.locationBtnTextDone]}>
-                {coords ? t('✅ Location shared — qareeb ka worker milega') : t('📍 Meri current location use karein')}
+                {t('📍 Meri current location use karein')}
               </Text>
             )}
           </TouchableOpacity>
-          {!coords && !locating ? (
-            <Text style={styles.locationHint}>{t('Location dene se aapke sab se qareeb wala worker aata hai.')}</Text>
-          ) : null}
-          {outside ? (
-            <View style={styles.outsideBox}>
-              <Text style={styles.outsideText}>📍 {outside}</Text>
-            </View>
-          ) : null}
 
           <Text style={styles.label}>{t('Kab chahiye?')}</Text>
           <View style={styles.whenRow}>
@@ -325,9 +385,17 @@ export default function BookServiceScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   discountLabel: { fontSize: 14, color: '#047857' },
   discountValue: { fontSize: 14, color: '#047857', fontWeight: '600' },
+  pinNeeded: { fontSize: 13, color: '#b45309', fontWeight: '600', marginBottom: 8 },
+  soonBox: { backgroundColor: '#fff7ed', borderColor: '#fdba74', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 10 },
+  soonTitle: { color: '#9a3412', fontSize: 16, fontWeight: 'bold', marginBottom: 4 },
+  nearbyOk: { color: '#047857', fontSize: 14, fontWeight: '600', marginBottom: 8 },
+  nearbyNone: { color: '#b45309', fontSize: 14, marginBottom: 8 },
+  cityRow: { gap: 8, paddingBottom: 12 },
+  cityChip: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#d9d5fb', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  cityText: { color: '#6353f7', fontSize: 13, fontWeight: '600' },
   locationHint: { fontSize: 12, color: '#888', marginTop: -4, marginBottom: 8 },
   outsideBox: { backgroundColor: '#fef2f2', borderColor: '#fca5a5', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
-  outsideText: { color: '#b91c1c', fontSize: 14, lineHeight: 20 },
+  outsideText: { color: '#9a3412', fontSize: 14, lineHeight: 20 },
   bookBtnDisabled: { opacity: 0.4 },
   container: {
     flex: 1,
