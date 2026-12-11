@@ -8,6 +8,7 @@ import * as Location from 'expo-location';
 import api from '../utils/api';
 import { availableDays, slotLabel, timeLabel } from '../utils/slots';
 import { money } from '../utils/money';
+import { mapTiles } from '../utils/mapTiles';
 import { t } from '../utils/i18n';
 import PromoBox from '../utils/PromoBox';
 import PickMap from '../utils/PickMap';
@@ -21,6 +22,8 @@ export default function BookServiceScreen({ navigation, route }) {
   const [loading, setLoading] = useState(false);
   const [coords, setCoords] = useState(null); // { latitude, longitude } from GPS, or null
   const [locating, setLocating] = useState(false);
+  const [tiles, setTiles] = useState(null); // map provider from the server
+  useEffect(() => { let alive = true; mapTiles().then((v) => { if (alive) setTiles(v); }); return () => { alive = false; }; }, []);
   // When: null = as soon as possible, otherwise a Date picked from the slots below.
   const [later, setLater] = useState(false);
   const [days, setDays] = useState(() => availableDays());
@@ -231,12 +234,17 @@ export default function BookServiceScreen({ navigation, route }) {
             onTouchEnd={() => setMapTouch(false)}
             onTouchCancel={() => setMapTouch(false)}
           >
-            <PickMap
-              center={mapCenter}
-              workers={nearby ? nearby.workers : []}
-              onMove={onMapMove}
-              baseUrl={String(BASE_URL).replace(/\/api\/?$/, '')}
-            />
+            {tiles ? (
+              <PickMap
+                tiles={tiles}
+                center={mapCenter}
+                workers={nearby ? nearby.workers : []}
+                onMove={onMapMove}
+                baseUrl={String(BASE_URL).replace(/\/api\/?$/, '')}
+              />
+            ) : (
+              <View style={styles.mapWait}><ActivityIndicator color="#6353f7" /></View>
+            )}
           </View>
           {outside ? (
             <View style={styles.soonBox}>
@@ -387,6 +395,7 @@ const styles = StyleSheet.create({
   discountLabel: { fontSize: 14, color: '#047857' },
   discountValue: { fontSize: 14, color: '#047857', fontWeight: '600' },
   pinNeeded: { fontSize: 13, color: '#b45309', fontWeight: '600', marginBottom: 8 },
+  mapWait: { height: 260, borderRadius: 12, backgroundColor: '#eef0f6', alignItems: 'center', justifyContent: 'center' },
   soonBox: { backgroundColor: '#fff7ed', borderColor: '#fdba74', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 10 },
   soonTitle: { color: '#9a3412', fontSize: 16, fontWeight: 'bold', marginBottom: 4 },
   nearbyOk: { color: '#047857', fontSize: 14, fontWeight: '600', marginBottom: 8 },
