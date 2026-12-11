@@ -11,6 +11,7 @@ installCrashReporting();
 import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
 import HomeScreen from './screens/HomeScreen';
+import CategoryScreen from './screens/CategoryScreen';
 import BookServiceScreen from './screens/BookServiceScreen';
 import MyBookingsScreen from './screens/MyBookingsScreen';
 import RateWorkerScreen from './screens/RateWorkerScreen';
@@ -46,6 +47,7 @@ function AppNavigator() {
       {user ? (
         <>
           <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="Category" component={CategoryScreen} />
           <Stack.Screen name="BookService" component={BookServiceScreen} />
           <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
           <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
