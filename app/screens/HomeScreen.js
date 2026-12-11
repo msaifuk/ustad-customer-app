@@ -99,6 +99,53 @@ export default function HomeScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
+      {!q && groups.length > 0 && (
+        <>
+          {/* Banners: one per trade */}
+          <ScrollView
+            ref={carousel}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={cardW + 12}
+            decelerationRate="fast"
+            contentContainerStyle={styles.carousel}
+            onTouchStart={() => { touching.current = true; }}
+            onTouchEnd={() => { touching.current = false; }}
+            onMomentumScrollEnd={(e) => setSlide(Math.round(e.nativeEvent.contentOffset.x / (cardW + 12)))}
+          >
+            {groups.map((g) => {
+              const m = categoryMeta(g.name);
+              return (
+                <TouchableOpacity
+                  key={g.name}
+                  activeOpacity={0.9}
+                  style={[styles.banner, { width: cardW, backgroundColor: m.bg }]}
+                  onPress={() => openCategory(g)}
+                  accessibilityLabel={t(g.name)}
+                >
+                  <View style={styles.bannerText}>
+                    <Text style={styles.bannerTitle}>{t(g.name)}</Text>
+                    <Text style={styles.bannerTag}>{t(m.tagline)}</Text>
+                    <Text style={styles.bannerFrom}>
+                      {t('{n} services', { n: g.services.length })} · {t('PKR {p} se shuru', { p: money(g.from) })}
+                    </Text>
+                    <View style={[styles.bannerBtn, { backgroundColor: m.accent }]}>
+                      <Text style={styles.bannerBtnText}>{t('Dekhein')}  ›</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.bannerArt, small && styles.bannerArtSmall, { backgroundColor: m.accent + '22' }]}>
+                    <Icon name={m.icon} size={small ? 48 : 64} color={m.accent} />
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          <View style={styles.dots}>
+            {groups.map((g, i) => <View key={g.name} style={[styles.dot, i === slide && styles.dotOn]} />)}
+          </View>
+        </>
+      )}
+
       {/* Search */}
       <View style={styles.search}>
         <Icon name="magnify" size={22} color="#8a8fa3" />
@@ -149,49 +196,6 @@ export default function HomeScreen({ navigation }) {
         </View>
       ) : groups.length > 0 && (
         <>
-          {/* Banners: one per trade */}
-          <ScrollView
-            ref={carousel}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={cardW + 12}
-            decelerationRate="fast"
-            contentContainerStyle={styles.carousel}
-            onTouchStart={() => { touching.current = true; }}
-            onTouchEnd={() => { touching.current = false; }}
-            onMomentumScrollEnd={(e) => setSlide(Math.round(e.nativeEvent.contentOffset.x / (cardW + 12)))}
-          >
-            {groups.map((g) => {
-              const m = categoryMeta(g.name);
-              return (
-                <TouchableOpacity
-                  key={g.name}
-                  activeOpacity={0.9}
-                  style={[styles.banner, { width: cardW, backgroundColor: m.bg }]}
-                  onPress={() => openCategory(g)}
-                  accessibilityLabel={t(g.name)}
-                >
-                  <View style={styles.bannerText}>
-                    <Text style={styles.bannerTitle}>{t(g.name)}</Text>
-                    <Text style={styles.bannerTag}>{t(m.tagline)}</Text>
-                    <Text style={styles.bannerFrom}>
-                      {t('{n} services', { n: g.services.length })} · {t('PKR {p} se shuru', { p: money(g.from) })}
-                    </Text>
-                    <View style={[styles.bannerBtn, { backgroundColor: m.accent }]}>
-                      <Text style={styles.bannerBtnText}>{t('Dekhein')}  ›</Text>
-                    </View>
-                  </View>
-                  <View style={[styles.bannerArt, small && styles.bannerArtSmall, { backgroundColor: m.accent + '22' }]}>
-                    <Icon name={m.icon} size={small ? 48 : 64} color={m.accent} />
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-          <View style={styles.dots}>
-            {groups.map((g, i) => <View key={g.name} style={[styles.dot, i === slide && styles.dotOn]} />)}
-          </View>
-
           {/* All trades */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('Hamari services')}</Text>
@@ -250,9 +254,9 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 13, color: '#6b7085' },
   userName: { fontSize: 18, fontWeight: 'bold', color: '#1a1a2e' },
   headerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', marginHorizontal: 16, borderRadius: 24, paddingHorizontal: 14, height: 48, borderWidth: 1, borderColor: '#e6e8f0' },
+  search: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', marginHorizontal: 16, marginTop: 14, borderRadius: 24, paddingHorizontal: 14, height: 48, borderWidth: 1, borderColor: '#e6e8f0' },
   searchInput: { flex: 1, marginHorizontal: 8, fontSize: 15, color: '#1a1a2e' },
-  carousel: { paddingHorizontal: 16, paddingTop: 18, gap: 12 },
+  carousel: { paddingHorizontal: 16, paddingTop: 6, gap: 12 },
   banner: { height: 176, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
   bannerText: { flex: 1, paddingRight: 8 },
   bannerTitle: { fontSize: 24, fontWeight: 'bold', color: '#1a1a2e' },
