@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import { useOpenBookingFromNotification } from '../utils/openFromNotification';
+import { money } from '../utils/money';
 import { t } from '../utils/i18n';
 
 const SERVICE_ICONS = {
@@ -157,7 +158,7 @@ export default function HomeScreen({ navigation }) {
                 </View>
                 <View style={styles.servicePriceContainer}>
                   <Text style={styles.servicePrice}>
-                    {t('PKR')}{' '}{service.fixed_price}
+                    {t('PKR')}{' '}{money(service.fixed_price)}
                   </Text>
                   <View style={styles.bookBtn}>
                     <Text style={styles.bookBtnText}>{t('Book')}</Text>

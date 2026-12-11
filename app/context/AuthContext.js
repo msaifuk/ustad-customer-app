@@ -67,10 +67,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const register = async (name, phone, password, referralCode) => {
+  const register = async (name, phone, password, referralCode, code) => {
     try {
       const response = await api.post('/auth/customer/register', {
-        name, phone, password, referral_code: referralCode || undefined,
+        name, phone, password, referral_code: referralCode || undefined, code: code || undefined,
       });
       const { token, user } = response.data;
       await AsyncStorage.setItem('token', token);

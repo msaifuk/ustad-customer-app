@@ -41,7 +41,8 @@ api.interceptors.response.use(
       return api(config);
     }
     const url = error.config?.url || '';
-    const isAuthCall = url.includes('/auth/');
+    // Logout's own push-unregister call must not trigger a second "session expired".
+    const isAuthCall = url.includes('/auth/') || url.includes('/push/unregister');
     if (error.response?.status === 401 && !isAuthCall && onUnauthorized) {
       onUnauthorized();
     }

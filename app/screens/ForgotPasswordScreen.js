@@ -5,9 +5,10 @@ import {
 } from 'react-native';
 import api from '../utils/api';
 import { t } from '../utils/i18n';
+import { useCodeConfig, useCountdown, requestCode } from '../utils/WhatsAppCode';
 
-// Password reset with a 6-digit code that Ustad support gives the user
-// after checking who they are (there is no SMS service yet).
+// Password reset with a 6-digit code: sent on WhatsApp when the server has that
+// switched on, otherwise given by Ustad support after checking who the user is.
 const ROLE = 'customer';
 
 export default function ForgotPasswordScreen({ navigation }) {
@@ -16,6 +17,19 @@ export default function ForgotPasswordScreen({ navigation }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
+  const codeConfig = useCodeConfig();
+  const [sending, setSending] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [resendIn, startCountdown] = useCountdown();
+
+  const sendCode = async () => {
+    if (!phone.trim()) { Alert.alert(t('Error'), t('Pehle apna phone number likhein')); return; }
+    setSending(true);
+    const r = await requestCode('/auth/forgot-password', ROLE, phone.trim());
+    setSending(false);
+    if (r.retryIn) startCountdown(r.retryIn);
+    if (r.ok) { setCodeSent(true); Alert.alert(t('WhatsApp check karein'), r.message); } else Alert.alert(t('Error'), r.message);
+  };
 
   const handleReset = async () => {
     if (!phone.trim() || !code.trim() || !password) {
@@ -58,14 +72,30 @@ export default function ForgotPasswordScreen({ navigation }) {
 
         <View style={styles.form}>
           <Text style={styles.title}>{t('Password bhool gaye?')}</Text>
-          <View style={styles.steps}>
-            <Text style={styles.stepText}>{t('1. Ustad support ko call karein.')}</Text>
-            <Text style={styles.stepText}>{t('2. Woh aapki pehchan check kar ke 6 numbers ka code denge.')}</Text>
-            <Text style={styles.stepText}>{t('3. Code aur naya password neeche likhein. Code 30 minute chalta hai.')}</Text>
-          </View>
+          {codeConfig.whatsapp ? (
+            <View style={styles.steps}>
+              <Text style={styles.stepText}>{t('1. Apna phone number likh kar "WhatsApp par code bhejein" dabayein.')}</Text>
+              <Text style={styles.stepText}>{t('2. WhatsApp par aaya code aur naya password neeche likhein. Code 10 minute chalta hai.')}</Text>
+            </View>
+          ) : (
+            <View style={styles.steps}>
+              <Text style={styles.stepText}>{t('1. Ustad support ko call karein.')}</Text>
+              <Text style={styles.stepText}>{t('2. Woh aapki pehchan check kar ke 6 numbers ka code denge.')}</Text>
+              <Text style={styles.stepText}>{t('3. Code aur naya password neeche likhein. Code 30 minute chalta hai.')}</Text>
+            </View>
+          )}
 
           <TextInput style={styles.input} placeholder={t('Phone Number (03XXXXXXXXX)')} value={phone}
             onChangeText={setPhone} keyboardType="phone-pad" placeholderTextColor="#999" />
+          {codeConfig.whatsapp && (
+            <TouchableOpacity style={[styles.waBtn, (sending || resendIn > 0) && styles.waBtnOff]} onPress={sendCode} disabled={sending || resendIn > 0}>
+              {sending ? <ActivityIndicator color="#fff" /> : (
+                <Text style={styles.waText}>
+                  {resendIn > 0 ? t('Dobara bhejein ({s}s)', { s: resendIn }) : codeSent ? t('Code dobara bhejein') : t('WhatsApp par code bhejein')}
+                </Text>
+              )}
+            </TouchableOpacity>
+          )}
           <TextInput style={styles.input} placeholder={t('6-digit code')} value={code}
             onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
             keyboardType="number-pad" placeholderTextColor="#999" />
@@ -95,4 +125,7 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: '#e0e0e0', borderRadius: 10, padding: 14, fontSize: 16, marginBottom: 14, color: '#1a1a2e' },
   button: { backgroundColor: '#6353f7', borderRadius: 10, padding: 16, alignItems: 'center', marginTop: 4 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  waBtn: { backgroundColor: '#1f9d55', borderRadius: 10, padding: 13, alignItems: 'center', marginBottom: 14, marginTop: -4 },
+  waBtnOff: { backgroundColor: '#8fc9a6' },
+  waText: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
 });

@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../utils/i18n';
+import { useCodeConfig, useCountdown, requestCode, CodeBox } from '../utils/WhatsAppCode';
 
 const SITE = 'https://ustad-backend-production-eba9.up.railway.app';
 
@@ -16,6 +17,20 @@ export default function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [referral, setReferral] = useState('');
   const { register } = useAuth();
+  // WhatsApp phone check (only when the server has it switched on)
+  const codeConfig = useCodeConfig();
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [resendIn, startCountdown] = useCountdown();
+
+  const sendCode = async () => {
+    setLoading(true);
+    const r = await requestCode('/auth/signup-code', 'customer', phone);
+    setLoading(false);
+    if (r.retryIn) startCountdown(r.retryIn);
+    if (r.ok) { setCodeSent(true); setCode(''); } else Alert.alert(t('Error'), r.message);
+  };
+  const changeNumber = () => { setCodeSent(false); setCode(''); };
 
   const handleRegister = async () => {
     if (!name || !phone || !password || !confirmPassword) {
@@ -30,8 +45,13 @@ export default function RegisterScreen({ navigation }) {
       Alert.alert(t('Error'), t('Please enter a valid phone number'));
       return;
     }
+    if (codeConfig.whatsapp && !codeSent) { await sendCode(); return; }
+    if (codeConfig.whatsapp && code.length !== 6) {
+      Alert.alert(t('Error'), t('WhatsApp par aaya 6 numbers ka code likhein'));
+      return;
+    }
     setLoading(true);
-    const result = await register(name, phone, password, referral.trim());
+    const result = await register(name, phone, password, referral.trim(), codeConfig.whatsapp ? code : undefined);
     setLoading(false);
     if (!result.success) {
       Alert.alert(t('Error'), result.message);
@@ -70,7 +90,7 @@ export default function RegisterScreen({ navigation }) {
             style={styles.input}
             placeholder={t('Phone Number (03XXXXXXXXX)')}
             value={phone}
-            onChangeText={setPhone}
+            onChangeText={(v) => { setPhone(v); if (codeSent) changeNumber(); }}
             keyboardType="phone-pad"
             placeholderTextColor="#999"
           />
@@ -104,6 +124,11 @@ export default function RegisterScreen({ navigation }) {
             placeholderTextColor="#999"
           />
 
+          {codeSent && (
+            <CodeBox phone={phone} code={code} setCode={setCode} resendIn={resendIn}
+              onResend={sendCode} onChangeNumber={changeNumber} minutes={codeConfig.code_minutes || 10} />
+          )}
+
           <TouchableOpacity
             style={styles.button}
             onPress={handleRegister}
@@ -112,7 +137,7 @@ export default function RegisterScreen({ navigation }) {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.buttonText}>{t('Register')}</Text>
+              <Text style={styles.buttonText}>{codeConfig.whatsapp && !codeSent ? t('WhatsApp par code bhejein') : t('Register')}</Text>
             )}
           </TouchableOpacity>
 
@@ -225,4 +250,4 @@ const styles = StyleSheet.create({
     color: '#6353f7',
     fontWeight: 'bold',
   },
-});
+});

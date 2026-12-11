@@ -7,6 +7,7 @@ import {
 import * as Location from 'expo-location';
 import api from '../utils/api';
 import { availableDays, slotLabel, timeLabel } from '../utils/slots';
+import { money } from '../utils/money';
 import { t } from '../utils/i18n';
 import PromoBox from '../utils/PromoBox';
 import PickMap from '../utils/PickMap';
@@ -212,7 +213,7 @@ export default function BookServiceScreen({ navigation, route }) {
           <Text style={styles.serviceName}>{service.name}</Text>
           <Text style={styles.serviceDesc}>{service.description}</Text>
           <View style={styles.serviceFooter}>
-            <Text style={styles.servicePrice}>{t('PKR')}{' '}{service.fixed_price}</Text>
+            <Text style={styles.servicePrice}>{t('PKR')}{' '}{money(service.fixed_price)}</Text>
             <Text style={styles.serviceDuration}>⏱ {t('{n} min', { n: service.duration_minutes })}</Text>
           </View>
         </View>
@@ -344,7 +345,7 @@ export default function BookServiceScreen({ navigation, route }) {
             <Text style={styles.priceSummaryTitle}>{t('Price Summary')}</Text>
             <View style={styles.priceRow}>
               <Text style={styles.priceLabel}>{t('Service Fee')}</Text>
-              <Text style={styles.priceValue}>{t('PKR')}{' '}{service.fixed_price}</Text>
+              <Text style={styles.priceValue}>{t('PKR')}{' '}{money(service.fixed_price)}</Text>
             </View>
             <View style={styles.priceRow}>
               <Text style={styles.priceLabel}>{t('Platform Fee')}</Text>
@@ -359,7 +360,7 @@ export default function BookServiceScreen({ navigation, route }) {
             <View style={styles.divider} />
             <View style={styles.priceRow}>
               <Text style={styles.totalLabel}>{t('Total')}</Text>
-              <Text style={styles.totalValue}>{t('PKR')}{' '}{Math.max(0, Number(service.fixed_price) - (promo ? promo.discount : 0))}</Text>
+              <Text style={styles.totalValue}>{t('PKR')}{' '}{money(Math.max(0, Number(service.fixed_price) - (promo ? promo.discount : 0)))}</Text>
             </View>
             <Text style={styles.cashNote}>{t('💵 Cash payment on completion')}</Text>
           </View>

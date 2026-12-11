@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import { t } from '../utils/i18n';
 import LanguagePicker from '../utils/LanguagePicker';
+import DeleteAccount from '../utils/DeleteAccount';
 
 const SITE = 'https://ustad-backend-production-eba9.up.railway.app';
 
@@ -127,6 +128,8 @@ export default function AccountScreen({ navigation }) {
         <TouchableOpacity style={styles.logoutBtn} onPress={confirmLogout}>
           <Text style={styles.logoutText}>{t('Logout')}</Text>
         </TouchableOpacity>
+
+        <DeleteAccount onDeleted={() => auth.logout()} />
       </ScrollView>
     </View>
   );
