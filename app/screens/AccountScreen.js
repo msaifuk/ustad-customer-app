@@ -8,6 +8,8 @@ import api from '../utils/api';
 import { t } from '../utils/i18n';
 import LanguagePicker from '../utils/LanguagePicker';
 import DeleteAccount from '../utils/DeleteAccount';
+import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 
 const SITE = 'https://ustad-backend-production-eba9.up.railway.app';
 
@@ -130,6 +132,12 @@ export default function AccountScreen({ navigation }) {
         </TouchableOpacity>
 
         <DeleteAccount onDeleted={() => auth.logout()} />
+
+        {/* Which app version and update this phone runs (helps when checking updates) */}
+        <Text style={styles.versionText}>
+          v{Constants.expoConfig?.version || '?'} · {Updates.updateId ? Updates.updateId.slice(0, 8) : 'built-in'}
+          {Updates.createdAt ? ` · ${new Date(Updates.createdAt).toISOString().slice(0, 16).replace('T', ' ')}` : ''}
+        </Text>
       </ScrollView>
     </View>
   );
@@ -166,4 +174,5 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: '#ef4444', backgroundColor: '#fff',
   },
   logoutText: { color: '#ef4444', fontWeight: 'bold', fontSize: 15 },
+  versionText: { textAlign: 'center', color: '#aab', fontSize: 11, marginTop: 16, marginBottom: 8 },
 });
