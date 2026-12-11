@@ -28,7 +28,7 @@ export default function HomeScreen({ navigation }) {
   const carousel = useRef(null);
   const touching = useRef(false);
 
-  useOpenBookingFromNotification(navigation, ['booking_status', 'booking_cancelled', 'chat', 'promo']);
+  useOpenBookingFromNotification(navigation, ['booking_status', 'booking_cancelled', 'chat', 'promo', 'offer', 'price_change']);
 
   const fetchServices = async () => {
     try {
@@ -180,6 +180,11 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('{n} services mili', { n: matches.length })}</Text>
           {matches.length === 0 && <Text style={styles.empty}>{t('Koi service nahi mili. Doosra lafz likh kar dekhein.')}</Text>}
+          <TouchableOpacity style={styles.customRow} onPress={() => navigation.navigate('BookService', { custom: {} })}>
+            <Icon name="message-text-outline" size={22} color={BRAND} />
+            <Text style={styles.customRowText}>{t('Apna kaam batayein aur budget dein — workers offer bhejenge')}</Text>
+            <Icon name="chevron-right" size={22} color={BRAND} />
+          </TouchableOpacity>
           {matches.map((s) => {
             const m = categoryMeta(s.category);
             return (
@@ -287,6 +292,8 @@ const styles = StyleSheet.create({
   resultName: { fontSize: 15, fontWeight: '600', color: '#1a1a2e' },
   resultCat: { fontSize: 12.5, color: '#6b7085', marginTop: 2 },
   resultPrice: { fontSize: 14, fontWeight: 'bold', color: BRAND },
+  customRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#efedff', borderRadius: 14, padding: 12, marginTop: 6 },
+  customRowText: { flex: 1, marginHorizontal: 10, color: '#3b2fd1', fontWeight: '700', fontSize: 13.5 },
   empty: { color: '#6b7085', fontSize: 14 },
   errorBox: { margin: 16, padding: 16, backgroundColor: '#fff4f4', borderRadius: 12, alignItems: 'center' },
   errorText: { color: '#b42318', fontSize: 14, textAlign: 'center', marginBottom: 10 },

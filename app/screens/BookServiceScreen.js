@@ -14,9 +14,18 @@ import PromoBox from '../utils/PromoBox';
 import PickMap from '../utils/PickMap';
 import { BASE_URL } from '../utils/api';
 import { CITIES } from '../utils/cities';
+import { CATEGORY_ORDER, categoryMeta } from '../utils/categories';
 
 export default function BookServiceScreen({ navigation, route }) {
-  const { service } = route.params;
+  // Custom job ("my job is not in the list"): route.params.custom = { category? }.
+  const customParam = route.params?.custom;
+  const isCustom = !!customParam;
+  const [trade, setTrade] = useState(customParam?.category || null);
+  const [description, setDescription] = useState('');
+  const [budget, setBudget] = useState('');
+  const service = route.params?.service || {
+    id: null, name: t('Apna kaam batayein'), category: trade || '', description: '', fixed_price: 0, duration_minutes: 0,
+  };
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
@@ -41,14 +50,16 @@ export default function BookServiceScreen({ navigation, route }) {
   // Is this point in one of our cities, and which free workers are near it?
   const checkArea = async (c) => {
     try {
-      const res = await api.get(`/bookings/nearby-workers?category=${encodeURIComponent(service.category)}&latitude=${c.latitude}&longitude=${c.longitude}`);
+      const res = await api.get(`/bookings/nearby-workers?category=${encodeURIComponent(service.category || 'Electrician')}&latitude=${c.latitude}&longitude=${c.longitude}`);
       setOutside(res.data.inside === false ? res.data.message : null);
-      setNearby(res.data.inside === false ? null : res.data);
+      setNearby(res.data.inside === false || !service.category ? null : res.data);
     } catch (_) {
       setOutside(null);
       setNearby(null);
     }
   };
+
+  useEffect(() => { if (isCustom && coords) checkArea(coords); }, [trade]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fill the address from the pin, unless the customer typed it.
   const guessAddress = async (c) => {
@@ -113,6 +124,30 @@ export default function BookServiceScreen({ navigation, route }) {
     }
   };
 
+  // Custom job: post it; nearby workers send offers, chosen on the booking's page.
+  const postCustomJob = async () => {
+    const amount = Number(String(budget).replace(/[^\d]/g, ''));
+    if (!trade) { Alert.alert(t('Kaam ki qisam chunein'), t('Upar se chunein: Electrician, Plumber waghera.')); return; }
+    if (description.trim().length < 10) { Alert.alert(t('Kaam batayein'), t('Kaam thora detail mein likhein (kam se kam 10 huroof)')); return; }
+    if (!amount || amount < 300) { Alert.alert(t('Budget'), t('Budget kam se kam Rs 300 hona chahiye')); return; }
+    setLoading(true);
+    try {
+      const r = await api.post('/bookings/custom', {
+        category: trade, description: description.trim(), budget: amount,
+        address: address.trim(), latitude: coords.latitude, longitude: coords.longitude, notes,
+      });
+      setLoading(false);
+      Alert.alert(t('✅ Kaam post ho gaya'), r.data.message, [
+        { text: t('Offers dekhein'), onPress: () => navigation.navigate('BookingDetail', { id: r.data.booking.id }) },
+      ]);
+    } catch (error) {
+      setLoading(false);
+      const data = error.response?.data;
+      if (data?.code === 'OUTSIDE_SERVICE_AREA') setOutside(data.message);
+      Alert.alert(t('Error'), data?.message || t('Kaam post nahi ho saka. Internet check kar ke dobara koshish karein.'));
+    }
+  };
+
   const handleBooking = async () => {
     if (!coords) {
       Alert.alert(t('Location chunein'), t('Map par pin apne ghar par lagayein.'));
@@ -122,6 +157,8 @@ export default function BookServiceScreen({ navigation, route }) {
       Alert.alert(t('Error'), t('Please enter your full address'));
       return;
     }
+
+    if (isCustom) { await postCustomJob(); return; }
 
     if (later && !slot) {
       Alert.alert(t('Time chunein'), t('Din aur waqt chunein, ya "Abhi" chunein.'));
@@ -211,19 +248,61 @@ export default function BookServiceScreen({ navigation, route }) {
         </TouchableOpacity>
 
         {/* Service Details */}
-        <View style={styles.serviceCard}>
-          <Text style={styles.serviceCategory}>{t(service.category)}</Text>
-          <Text style={styles.serviceName}>{service.name}</Text>
-          <Text style={styles.serviceDesc}>{service.description}</Text>
-          <View style={styles.serviceFooter}>
-            <Text style={styles.servicePrice}>{t('PKR')}{' '}{money(service.fixed_price)}</Text>
-            <Text style={styles.serviceDuration}>⏱ {t('{n} min', { n: service.duration_minutes })}</Text>
+        {isCustom ? (
+          <View style={styles.serviceCard}>
+            <Text style={styles.serviceCategory}>{trade ? t(trade) : t('Custom job')}</Text>
+            <Text style={styles.serviceName}>{t('Apna kaam batayein')}</Text>
+            <Text style={styles.serviceDesc}>{t('Kaam aur apna budget likhein. Qareeb ke workers offer bhejenge — aap jise chahein chunein.')}</Text>
           </View>
-        </View>
+        ) : (
+          <View style={styles.serviceCard}>
+            <Text style={styles.serviceCategory}>{t(service.category)}</Text>
+            <Text style={styles.serviceName}>{service.name}</Text>
+            <Text style={styles.serviceDesc}>{service.description}</Text>
+            <View style={styles.serviceFooter}>
+              <Text style={styles.servicePrice}>{t('PKR')}{' '}{money(service.fixed_price)}</Text>
+              <Text style={styles.serviceDuration}>⏱ {t('{n} min', { n: service.duration_minutes })}</Text>
+            </View>
+          </View>
+        )}
 
         {/* Booking Form */}
         <View style={styles.form}>
           <Text style={styles.formTitle}>{t('Booking Details')}</Text>
+
+          {isCustom ? (
+            <>
+              <Text style={styles.label}>{t('🧰 Kis ka kaam hai?')}</Text>
+              <View style={styles.tradeWrap}>
+                {CATEGORY_ORDER.map((c) => (
+                  <TouchableOpacity key={c} style={[styles.tradeChip, trade === c && { backgroundColor: categoryMeta(c).accent, borderColor: categoryMeta(c).accent }]}
+                    onPress={() => setTrade(c)}>
+                    <Text style={[styles.tradeText, trade === c && styles.tradeTextOn]}>{t(c)}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={styles.label}>{t('📝 Kya kaam hai?')}</Text>
+              <TextInput
+                style={[styles.input, { minHeight: 90 }]}
+                placeholder={t('Masalan: kitchen ki sink ke neeche se pani leak ho raha hai, pipe purana hai')}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                maxLength={500}
+                placeholderTextColor="#999"
+              />
+              <Text style={styles.label}>{t('💰 Aapka budget (PKR)')}</Text>
+              <TextInput
+                style={styles.input}
+                placeholder={t('Masalan: 1500')}
+                value={budget}
+                onChangeText={(v) => setBudget(v.replace(/[^\d]/g, '').slice(0, 7))}
+                keyboardType="number-pad"
+                placeholderTextColor="#999"
+              />
+              <Text style={styles.hint}>{t('Kam se kam Rs 300. Workers is budget par haan kar sakte hain ya apni price bhej sakte hain.')}</Text>
+            </>
+          ) : null}
 
           <Text style={styles.label}>{t('📍 Kahan chahiye?')}</Text>
           <Text style={coords ? styles.locationHint : styles.pinNeeded}>
@@ -292,8 +371,8 @@ export default function BookServiceScreen({ navigation, route }) {
             )}
           </TouchableOpacity>
 
-          <Text style={styles.label}>{t('Kab chahiye?')}</Text>
-          <View style={styles.whenRow}>
+          {!isCustom && <Text style={styles.label}>{t('Kab chahiye?')}</Text>}
+          {!isCustom && <View style={styles.whenRow}>
             <TouchableOpacity
               style={[styles.whenBtn, !later && styles.whenBtnOn]}
               onPress={() => { setLater(false); setSlot(null); }}
@@ -306,7 +385,7 @@ export default function BookServiceScreen({ navigation, route }) {
             >
               <Text style={[styles.whenText, later && styles.whenTextOn]}>{t('📅 Baad mein')}</Text>
             </TouchableOpacity>
-          </View>
+          </View>}
 
           {later && currentDay && (
             <View style={styles.pickerBox}>
@@ -323,7 +402,7 @@ export default function BookServiceScreen({ navigation, route }) {
               </ScrollView>
               <View style={styles.slotGrid}>
                 {currentDay.slots.map((slotTime) => {
-                  const on = slot && sloslotTime.getTime() === slotTime.getTime();
+                  const on = slot && slot.getTime() === slotTime.getTime();
                   return (
                     <TouchableOpacity key={slotTime.getTime()} style={[styles.slot, on && styles.chipOn]} onPress={() => setSlot(slotTime)}>
                       <Text style={[styles.chipText, on && styles.chipTextOn]}>{timeLabel(slotTime)}</Text>
@@ -346,9 +425,17 @@ export default function BookServiceScreen({ navigation, route }) {
             placeholderTextColor="#999"
           />
 
-          <PromoBox serviceId={service.id} value={promo} onChange={setPromo} />
+          {!isCustom && <PromoBox serviceId={service.id} value={promo} onChange={setPromo} />}
 
-          {/* Price Summary */}
+          {isCustom ? (
+            <View style={styles.priceSummary}>
+              <Text style={styles.priceSummaryTitle}>{t('Kaise hoga')}</Text>
+              <Text style={styles.howText}>{t('1. Qareeb ke {trade} workers ko aapka kaam dikhaya jayega.', { trade: trade ? t(trade) : t('Custom job') })}</Text>
+              <Text style={styles.howText}>{t('2. Woh aapke budget par haan karenge ya apni price bhejenge.')}</Text>
+              <Text style={styles.howText}>{t('3. Aap rating aur price dekh kar ek worker chunein.')}</Text>
+              <Text style={styles.cashNote}>{t('💵 Payment kaam ke baad cash · parts ka kharcha alag')}</Text>
+            </View>
+          ) : (
           <View style={styles.priceSummary}>
             <Text style={styles.priceSummaryTitle}>{t('Price Summary')}</Text>
             <View style={styles.priceRow}>
@@ -372,6 +459,7 @@ export default function BookServiceScreen({ navigation, route }) {
             </View>
             <Text style={styles.cashNote}>{t('💵 Cash payment on completion')}</Text>
           </View>
+          )}
 
           <TouchableOpacity
             style={[styles.bookBtn, outside && styles.bookBtnDisabled]}
@@ -381,7 +469,7 @@ export default function BookServiceScreen({ navigation, route }) {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.bookBtnText}>{t('Confirm Booking')}</Text>
+              <Text style={styles.bookBtnText}>{isCustom ? t('Workers se offers mangwayein') : t('Confirm Booking')}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -392,6 +480,12 @@ export default function BookServiceScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  tradeWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 },
+  tradeChip: { borderWidth: 1, borderColor: '#d8dbe6', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, marginRight: 8, marginBottom: 8, backgroundColor: '#fff' },
+  tradeText: { fontSize: 13, color: '#3b3f52', fontWeight: '600' },
+  tradeTextOn: { color: '#fff' },
+  hint: { fontSize: 12.5, color: '#6b7085', marginTop: -6, marginBottom: 12 },
+  howText: { fontSize: 14, color: '#3b3f52', marginBottom: 6, lineHeight: 20 },
   discountLabel: { fontSize: 14, color: '#047857' },
   discountValue: { fontSize: 14, color: '#047857', fontWeight: '600' },
   pinNeeded: { fontSize: 13, color: '#b45309', fontWeight: '600', marginBottom: 8 },

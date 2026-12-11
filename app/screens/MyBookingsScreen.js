@@ -8,6 +8,7 @@ import { slotLabel } from '../utils/slots';
 import { t } from '../utils/i18n';
 
 const STATUS_COLORS = {
+  bidding: '#e8730c',
   scheduled: '#6353f7',
   pending: '#f59e0b',
   accepted: '#3b82f6',
@@ -19,6 +20,7 @@ const STATUS_COLORS = {
 };
 
 const STATUS_LABELS = {
+  bidding: '🙋 Offers ka intezar',
   scheduled: '📅 Scheduled',
   pending: '⏳ Pending',
   accepted: '✅ Accepted',
@@ -159,10 +161,18 @@ export default function MyBookingsScreen({ navigation }) {
                 {booking.worker_distance_km != null ? (
                   <Text style={styles.distanceText}>{t('📏 Worker {km} km door hai', { km: booking.worker_distance_km })}</Text>
                 ) : null}
-                <Text style={styles.detailText}>
-                  {t('💰 PKR')}{' '}{booking.payable ?? booking.amount}
-                  {Number(booking.discount) > 0 ? `  (${t('Rs {discount} off', { discount: Number(booking.discount) })})` : ''}
-                </Text>
+                {booking.kind === 'custom' && booking.description ? (
+                  <Text style={styles.detailText} numberOfLines={2}>📝 {booking.description}</Text>
+                ) : null}
+                {booking.status === 'bidding' ? (
+                  <Text style={styles.biddingText}>{t('Budget PKR {p} · offers dekhne ke liye tap karein', { p: Number(booking.budget) })}</Text>
+                ) : null}
+                {booking.status !== 'bidding' ? (
+                  <Text style={styles.detailText}>
+                    {t('💰 PKR')}{' '}{booking.payable ?? booking.amount}
+                    {Number(booking.discount) > 0 ? `  (${t('Rs {discount} off', { discount: Number(booking.discount) })})` : ''}
+                  </Text>
+                ) : null}
                 {booking.scheduled_for ? (
                   <Text style={styles.scheduledText}>📅 {slotLabel(booking.scheduled_for)}</Text>
                 ) : (
@@ -190,7 +200,7 @@ export default function MyBookingsScreen({ navigation }) {
                 <Text style={styles.cancelReason}>{booking.cancel_reason}</Text>
               ) : null}
 
-              {['scheduled', 'pending', 'accepted'].includes(booking.status) && (
+              {['scheduled', 'pending', 'accepted', 'bidding'].includes(booking.status) && (
                 <TouchableOpacity
                   style={styles.cancelBtn}
                   onPress={() => cancelBooking(booking)}
@@ -224,6 +234,7 @@ export default function MyBookingsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  biddingText: { fontSize: 13, color: '#c2410c', fontWeight: '700', marginBottom: 4 },
   unreadText: {
     fontSize: 13,
     color: '#ef4444',

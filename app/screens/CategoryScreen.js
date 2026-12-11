@@ -66,6 +66,17 @@ export default function CategoryScreen({ navigation, route }) {
             </View>
           </TouchableOpacity>
         ))}
+        {services ? (
+          <TouchableOpacity style={[styles.customCard, { borderColor: m.accent }]}
+            onPress={() => navigation.navigate('BookService', { custom: { category } })} accessibilityLabel={t('Apna kaam batayein')}>
+            <Icon name="message-text-outline" size={26} color={m.accent} />
+            <View style={styles.customText}>
+              <Text style={styles.customTitle}>{t('Aapka kaam list mein nahi?')}</Text>
+              <Text style={styles.customSub}>{t('Kaam aur budget batayein — {trade} workers apni offer bhejenge', { trade: t(category) })}</Text>
+            </View>
+            <Icon name="chevron-right" size={24} color={m.accent} />
+          </TouchableOpacity>
+        ) : null}
       </View>
       <View style={{ height: 32 }} />
     </ScrollView>
@@ -95,5 +106,9 @@ const styles = StyleSheet.create({
   priceCol: { alignItems: 'flex-end', justifyContent: 'space-between' },
   price: { fontSize: 15, fontWeight: 'bold', color: '#1a1a2e' },
   bookBtn: { borderRadius: 16, paddingHorizontal: 18, paddingVertical: 8, marginTop: 10 },
+  customCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, padding: 14, marginTop: 6, borderWidth: 1.5, borderStyle: 'dashed' },
+  customText: { flex: 1, marginHorizontal: 12 },
+  customTitle: { fontSize: 15, fontWeight: 'bold', color: '#1a1a2e' },
+  customSub: { fontSize: 12.5, color: '#5b6075', marginTop: 3, lineHeight: 18 },
   bookText: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
 });

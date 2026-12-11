@@ -6,6 +6,7 @@ import {
 import api from '../utils/api';
 import { slotLabel } from '../utils/slots';
 import { stepLabel, stepTime } from '../utils/timeline';
+import CustomJobPanel from '../utils/CustomJobPanel';
 import LiveMap, { DEFAULT_TILES, agoLabel } from '../utils/LiveMap';
 import { BASE_URL } from '../utils/api';
 import { t } from '../utils/i18n';
@@ -22,6 +23,7 @@ async function mapTiles() {
 }
 
 const STATUS = {
+  bidding: ['🙋 Offers ka intezar', '#e8730c'],
   scheduled: ['📅 Scheduled', '#6353f7'],
   pending: ['⏳ Worker ka intezar', '#f59e0b'],
   accepted: ['✅ Accepted', '#3b82f6'],
@@ -31,7 +33,7 @@ const STATUS = {
   completed: ['✅ Mukammal', '#10b981'],
   cancelled: ['❌ Cancelled', '#ef4444'],
 };
-const LIVE = ['scheduled', 'pending', 'accepted', 'on_the_way', 'arrived', 'in_progress'];
+const LIVE = ['bidding', 'scheduled', 'pending', 'accepted', 'on_the_way', 'arrived', 'in_progress'];
 
 export default function BookingDetailScreen({ navigation, route }) {
   const id = route.params?.id;
@@ -73,7 +75,7 @@ export default function BookingDetailScreen({ navigation, route }) {
     clearInterval(timer.current);
     if (booking && LIVE.includes(booking.status)) {
       // Faster while the worker is driving over, so the map moves.
-      timer.current = setInterval(load, booking.status === 'on_the_way' ? 10000 : 20000);
+      timer.current = setInterval(load, ['on_the_way', 'bidding'].includes(booking.status) ? 10000 : 20000);
     }
     return () => clearInterval(timer.current);
   }, [booking?.status, load]);
@@ -150,12 +152,16 @@ export default function BookingDetailScreen({ navigation, route }) {
 
           <View style={styles.card}>
             <View style={styles.rowBetween}>
-              <Text style={styles.service}>{booking.service_name || t('Service')}</Text>
+              <Text style={styles.service}>{booking.kind === 'custom' ? `${t('Custom job')} · ${t(booking.service_category)}` : (booking.service_name || t('Service'))}</Text>
               <View style={[styles.badge, { backgroundColor: statusColor + '20' }]}>
                 <Text style={[styles.badgeText, { color: statusColor }]}>{t(statusText)}</Text>
               </View>
             </View>
-            <Text style={styles.price}>{t('PKR')}{' '}{Number(booking.payable ?? booking.amount).toLocaleString('en-PK')}</Text>
+            {booking.status === 'bidding' ? (
+              <Text style={styles.muted}>{t('Worker chunne ke baad price tay hogi')}</Text>
+            ) : (
+              <Text style={styles.price}>{t('PKR')}{' '}{Number(booking.payable ?? booking.amount).toLocaleString('en-PK')}</Text>
+            )}
             {booking.discount > 0 ? (
               <Text style={styles.discountNote}>
                 {t('Asal qeemat Rs {amount} · Promo {code}: −Rs {discount}', { amount: Number(booking.amount), code: booking.promo_code || '', discount: booking.discount })}
@@ -169,6 +175,8 @@ export default function BookingDetailScreen({ navigation, route }) {
               <Text style={styles.muted}>{t('Worker taqreeban 1 ghanta pehle assign hoga.')}</Text>
             ) : null}
           </View>
+
+          {booking.kind === 'custom' ? <CustomJobPanel booking={booking} onChanged={load} /> : null}
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t('Pata')}</Text>
