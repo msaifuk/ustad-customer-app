@@ -50,7 +50,7 @@ export default function BookServiceScreen({ navigation, route }) {
   // Is this point in one of our cities, and which free workers are near it?
   const checkArea = async (c) => {
     try {
-      const res = await api.get(`/bookings/nearby-workers?category=${encodeURIComponent(service.category || 'Electrician')}&latitude=${c.latitude}&longitude=${c.longitude}`);
+      const res = await api.get(`/bookings/nearby-workers?category=${encodeURIComponent(service.category || 'Electrician')}&latitude=${c.latitude}&longitude=${c.longitude}${service.id && !service.is_custom ? `&service_id=${service.id}` : ''}`);
       setOutside(res.data.inside === false ? res.data.message : null);
       setNearby(res.data.inside === false || !service.category ? null : res.data);
     } catch (_) {
