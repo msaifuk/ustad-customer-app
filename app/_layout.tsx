@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { createStackNavigator } from '@react-navigation/stack';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -24,6 +25,11 @@ import InviteScreen from './screens/InviteScreen';
 const Stack = createStackNavigator();
 
 function AppNavigator() {
+  // The app draws behind Android's bottom bar (edge-to-edge); keep every
+  // screen above it so the last buttons can be tapped.
+  const insets = useContext(SafeAreaInsetsContext);
+  const bottom = insets ? insets.bottom : 0;
+
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -36,7 +42,7 @@ function AppNavigator() {
 
   return (
     <Stack.Navigator
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, cardStyle: { paddingBottom: bottom, backgroundColor: '#ffffff' } }}
       screenListeners={{
         state: (e) => {
           const st = e.data && e.data.state;
