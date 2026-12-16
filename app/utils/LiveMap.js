@@ -3,6 +3,8 @@ import { View, Text, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { LEAFLET_CSS, LEAFLET_JS } from './leafletSource';
 import { t } from './i18n';
+import { nativeMapsOn } from './nativeMaps';
+import NativeLiveMap from './NativeLiveMap';
 
 // Map tiles. The server can switch provider later (GET /api/map-config) without an app update.
 export const DEFAULT_TILES = {
@@ -53,7 +55,20 @@ true;
 
 // Shows where the worker is while they travel to the customer.
 // home: { latitude, longitude } of the booking (may be null), worker: { latitude, longitude, at }.
-export default function LiveMap({ home, worker, tiles = DEFAULT_TILES, height = 240, baseUrl }) {
+function Waiting() {
+  return (
+    <View style={styles.overlay} pointerEvents="none">
+      <Text style={styles.overlayText}>{t('Worker ki location ka intezar…')}</Text>
+    </View>
+  );
+}
+
+export default function LiveMap(props) {
+  if (nativeMapsOn()) return <NativeLiveMap {...props} overlay={props.worker ? null : <Waiting />} />;
+  return <WebLiveMap {...props} />;
+}
+
+function WebLiveMap({ home, worker, tiles = DEFAULT_TILES, height = 240, baseUrl }) {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
   const html = useMemo(() => mapHtml(tiles), [tiles.url, tiles.attribution, tiles.maxZoom]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -3,6 +3,8 @@ import { View, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { LEAFLET_CSS, LEAFLET_JS } from './leafletSource';
 import { DEFAULT_TILES } from './LiveMap';
+import { nativeMapsOn } from './nativeMaps';
+import NativePickMap from './NativePickMap';
 
 // Booking map, like ride apps: the pin stays in the middle, the customer moves the map
 // under it. Nearby free workers are shown as small markers.
@@ -43,7 +45,12 @@ true;
 </script></body></html>`;
 }
 
-export default function PickMap({ center, workers, onMove, tiles = DEFAULT_TILES, baseUrl, height = 260 }) {
+export default function PickMap(props) {
+  if (nativeMapsOn()) return <NativePickMap {...props} />;
+  return <WebPickMap {...props} />;
+}
+
+function WebPickMap({ center, workers, onMove, tiles = DEFAULT_TILES, baseUrl, height = 260 }) {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
   const page = useMemo(() => html(tiles), [tiles.url, tiles.attribution, tiles.maxZoom]); // eslint-disable-line react-hooks/exhaustive-deps
