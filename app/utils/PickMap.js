@@ -46,7 +46,7 @@ true;
 }
 
 export default function PickMap(props) {
-  if (nativeMapsOn()) return <NativePickMap {...props} />;
+  if (nativeMapsOn(props.tiles)) return <NativePickMap {...props} />;
   return <WebPickMap {...props} />;
 }
 

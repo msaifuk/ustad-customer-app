@@ -64,7 +64,7 @@ function Waiting() {
 }
 
 export default function LiveMap(props) {
-  if (nativeMapsOn()) return <NativeLiveMap {...props} overlay={props.worker ? null : <Waiting />} />;
+  if (nativeMapsOn(props.tiles)) return <NativeLiveMap {...props} overlay={props.worker ? null : <Waiting />} />;
   return <WebLiveMap {...props} />;
 }
 
