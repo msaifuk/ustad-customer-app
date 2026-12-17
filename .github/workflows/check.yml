@@ -1,0 +1,18 @@
+# On each push: install and bundle the app for Android, so a broken import or
+# syntax error is caught before an update is published or a build is made.
+name: Check app bundles
+on:
+  push:
+  pull_request:
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform android --output-dir /tmp/bundle

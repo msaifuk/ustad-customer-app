@@ -1,8 +1,12 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { getLang } from './i18n';
 
-export const BASE_URL = 'https://ustad-backend-production-eba9.up.railway.app/api';
+// The phone apps always use the live server. Only the browser build used by the
+// automated screen tests (e2e/) may point somewhere else, via EXPO_PUBLIC_API_URL.
+const LIVE = 'https://ustad-backend-production-eba9.up.railway.app/api';
+export const BASE_URL = (Platform.OS === 'web' && process.env.EXPO_PUBLIC_API_URL) || LIVE;
 
 const api = axios.create({
   baseURL: BASE_URL,
