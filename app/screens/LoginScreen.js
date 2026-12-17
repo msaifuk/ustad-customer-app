@@ -5,7 +5,6 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../utils/i18n';
-import LanguagePicker from '../utils/LanguagePicker';
 
 export default function LoginScreen({ navigation }) {
   const [phone, setPhone] = useState('');
@@ -32,13 +31,9 @@ export default function LoginScreen({ navigation }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.inner}>
-        
-        <View style={styles.langRow}>
-          <LanguagePicker />
-        </View>
 
         <View style={styles.header}>
-          <Text style={styles.logo}>{t('اُستاد')}</Text>
+          <Text style={styles.logo}>Ustad</Text>
           <Text style={styles.tagline}>{t('Pakistan ka sabse bharosa mand platform')}</Text>
         </View>
 

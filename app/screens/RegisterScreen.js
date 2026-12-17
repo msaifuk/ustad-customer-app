@@ -71,7 +71,7 @@ export default function RegisterScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.inner}>
 
         <View style={styles.header}>
-          <Text style={styles.logo}>{t('اُستاد')}</Text>
+          <Text style={styles.logo}>Ustad</Text>
           <Text style={styles.tagline}>{t('Pakistan ka sabse bharosa mand platform')}</Text>
         </View>
 
@@ -250,4 +250,4 @@ const styles = StyleSheet.create({
     color: '#6353f7',
     fontWeight: 'bold',
   },
-});
+});

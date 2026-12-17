@@ -4,14 +4,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
 import { STRINGS } from './strings';
 
-// App languages. 'roman' (Roman Urdu) is how the app was written, so its text is the key.
-export const LANGS = [
-  { code: 'roman', label: 'Roman Urdu' },
-  { code: 'ur', label: 'اردو' },
-  { code: 'en', label: 'English' },
-];
+// The customer app is English only. Its text is written in Roman Urdu (the key) and
+// shown through the English column of strings.js.
+export const LANGS = [{ code: 'en', label: 'English' }];
 const KEY = 'lang';
-let current = 'roman';
+let current = 'en';
 
 export const getLang = () => current;
 export const isRTL = () => current === 'ur';
@@ -55,8 +52,9 @@ export function LangGate({ children }) {
   useEffect(() => {
     (async () => {
       try {
+        // Earlier versions let people choose Roman Urdu or Urdu: everyone is English now.
         const saved = await AsyncStorage.getItem(KEY);
-        if (saved && LANGS.some((l) => l.code === saved)) current = saved;
+        if (saved !== 'en') await AsyncStorage.setItem(KEY, 'en');
         // Keep the layout direction in step with the language (e.g. after an update).
         // Reload at most once per language, so a phone that ignores RTL never loops.
         const rtl = current === 'ur';

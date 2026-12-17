@@ -6,7 +6,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import { t } from '../utils/i18n';
-import LanguagePicker from '../utils/LanguagePicker';
 import DeleteAccount from '../utils/DeleteAccount';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
@@ -74,11 +73,6 @@ export default function AccountScreen({ navigation }) {
           <TouchableOpacity style={styles.rowBtn} onPress={() => navigation.navigate('Invite')}>
             <Text style={styles.rowText}>{t('🎁 Dost ko invite karein · Mere offers')}</Text>
           </TouchableOpacity>
-        </View>
-
-        <Text style={styles.sectionTitle}>{t('🌐 Zubaan (Language)')}</Text>
-        <View style={styles.card}>
-          <LanguagePicker />
         </View>
 
         <Text style={styles.sectionTitle}>{t('🔒 Password badlein')}</Text>
